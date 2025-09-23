@@ -5,6 +5,11 @@ import java.sql.Statement;
 
 
 public class App {
+    /*
+     * main:
+     * @param args Unused.
+     * @throws Exception if any error occurs.
+     */
     public static void main(String[] args) throws Exception {
 
         // load the MySQL JDBC driver
