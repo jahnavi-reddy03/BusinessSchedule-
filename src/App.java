@@ -11,12 +11,10 @@ public class App {
      * @throws Exception if any error occurs.
      */
     public static void main(String[] args) throws Exception {
-
-        // load the MySQL JDBC driver
-        Class.forName("com.mysql.cj.jdbc.Driver");
-
         // establish connection with the database
-        Connection con = DriverManager.getConnection("jdbc:mysql://45.45.237.140:3306/csc678", "csc678team", "csc678");
+        Connection con = ConnectionUtility.getConnection();
+        System.out.println("Connection Established: " + (con != null));
+        
         if (con != null) {
             // SQL query to retrieve data from the 'book' table
             String selectQuery = "SELECT event_id FROM event_list";
