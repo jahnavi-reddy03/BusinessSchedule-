@@ -1,6 +1,8 @@
 
 import java.sql.Connection;
 import java.sql.DriverManager;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 import java.sql.SQLException;
 
 public class ConnectionUtility {
@@ -22,6 +24,24 @@ public class ConnectionUtility {
 		}
 		
 		return connection;
+	}
+
+	public static int getUserID(Connection con, String username, String password) throws SQLException {
+		try {
+			PreparedStatement stmt = con.prepareStatement("SELECT user_id FROM login WHERE username = ? AND pword = ?;");
+			stmt.setString(1, username);
+			stmt.setString(2, password);
+			ResultSet rs = stmt.executeQuery();
+
+			if (rs.next())
+				return rs.getInt("user_id");
+
+			return -1;
+		}
+		catch(SQLException e) {
+			return -1;
+		}
+		
 	}
 }
 
