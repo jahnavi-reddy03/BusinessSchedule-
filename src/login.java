@@ -40,7 +40,7 @@ public class login {
             
             Connection con = ConnectionUtility.getConnection();
 
-            String insertNewUser = "INSERT INTO login ('user_id, 'user_role','username','pword') VALUES (?,0,?,?);";
+            String insertNewUser = "INSERT INTO login ('user_id, 'user_role','first_name','last_name') VALUES (?,0,?,?);";
 
             PreparedStatement statement = con.prepareStatement(insertNewUser);
             statement.setInt(1,new_id);
