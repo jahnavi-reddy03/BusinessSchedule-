@@ -45,7 +45,7 @@ public class login {
             PreparedStatement statement = con.prepareStatement(insertNewUser);
             statement.setInt(1,new_id);
             statement.setString(3,name[0]);
-            statement.setString(3,name[1]);
+            statement.setString(4,name[1]);
 
 	        statement.executeQuery();
             con.close();
