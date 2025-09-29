@@ -8,7 +8,6 @@ import java.lang.Character;
 public class login {
     private static short SUCCESS = 0;
     private static short ACCESS_FAIL = -10;
-    private static int ERROR = -1;
     private static short STOP = -11;
     public static void main(String[] args){
         int state = newUser();
@@ -28,7 +27,7 @@ public class login {
 
         
     }
-    public static int newUser(){
+    public static short newUser(){
         int new_id = newID();
         if(new_id == ACCESS_FAIL){
             return ACCESS_FAIL;
@@ -54,7 +53,7 @@ public class login {
         }catch(Exception e){
             System.out.println("error" + e.getMessage());
             e.printStackTrace();
-            return ERROR;
+            return ACCESS_FAIL;
         }
         return SUCCESS;
     }
