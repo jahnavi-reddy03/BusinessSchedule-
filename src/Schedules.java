@@ -1,5 +1,6 @@
 import java.sql.Connection;
 import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 
 public class Schedules {
     public static void addSchedule(String username, String password, String scheduleName) throws Exception {
@@ -27,6 +28,9 @@ public class Schedules {
         PreparedStatement stmt = con.prepareStatement("SELECT deleteCalendar(?, ?);");
         stmt.setInt(1, userID);
         stmt.setString(2, scheduleName);
-        stmt.executeUpdate();
+        ResultSet rs = stmt.executeQuery();
+
+        if (!rs.next() || rs.getInt(1) == 0)
+            throw new Exception("Schedule not found or could not be deleted");
     }
 }
