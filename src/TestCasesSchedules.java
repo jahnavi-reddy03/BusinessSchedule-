@@ -7,7 +7,6 @@ import junit.framework.TestCase;
 
 public class TestCasesSchedules extends TestCase {
     public static void main(String[] var0) throws Exception {
-        Connection con = ConnectionUtility.getConnection();
         junit.textui.TestRunner.run(TestCasesSchedules.class);
     }
 
@@ -18,6 +17,7 @@ public class TestCasesSchedules extends TestCase {
     /*
      * Sets up the test enivronment.
      * Deletes ALL schedules and events.
+     * Ran before each test case.
     */
     public void setUp() throws Exception {
         Connection con = ConnectionUtility.getConnection();
@@ -26,6 +26,10 @@ public class TestCasesSchedules extends TestCase {
         con.prepareStatement("DELETE FROM calendar_info;").executeUpdate();
     }
 
+    /*
+     * Attempts to add a schedule for the user "johnsmith" named "Test Schedule".
+     * Fails if any exception is thrown.
+    */
     public void testAddSchedule() throws Exception {
         try {
             Schedules.addSchedule("johnsmith", "password", "Test Schedule");
@@ -34,6 +38,10 @@ public class TestCasesSchedules extends TestCase {
         }
     }
 
+    /*
+     * Attempts to add a schedule for the user "johnsmith" named "Test Schedule" twice.
+     * The second attempt should fail with a SQLIntegrityConstraintViolationException.
+    */
     public void testAddScheduleNoDupes() throws Exception {
         Schedules.addSchedule("johnsmith", "password", "Test Schedule");
 
@@ -41,6 +49,10 @@ public class TestCasesSchedules extends TestCase {
         () -> { Schedules.addSchedule("johnsmith", "password", "Test Schedule"); });
     }
 
+    /*
+     * Attempts to remove a schedule for the user "johnsmith" named "Test Schedule".
+     * Fails if any exception is thrown.
+    */
     public void testRemoveSchedule() throws Exception {
         Schedules.addSchedule("johnsmith", "password", "Test Schedule");
         
@@ -51,6 +63,10 @@ public class TestCasesSchedules extends TestCase {
         }
     }
 
+    /*
+     * Attempts to remove a non-existant schedule for the user "johnsmith" named "Test Schedule".
+     * Should fail with a generic Exception.
+    */
     public void testRemoveScheduleNonExistant() throws Exception {
 
         assertThrows(Exception.class,
