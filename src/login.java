@@ -114,12 +114,14 @@ public class login {
      */
     private static String[] getName(){
         Scanner scan = new Scanner(System.in);
-        short FNcheck = 1;
-        short LNcheck = 1;
+        short First_Name_check = 1;
+        short Last_Name_check = 1;
         String First_Name = "";
         String Last_Name = "";
-        String[] result = {"null","null"};
-        while(FNcheck != SUCCESS){
+        String[] result = {"",""};
+
+        //loop until a valid first name is inputted or STOP command is activated
+        while(First_Name_check != SUCCESS){
             System.out.println("\nRemember: if you wish to stop trying to create a new account, input STOP\n");
             System.out.print("\nYour first name is: ");
             First_Name = scan.next();
@@ -131,12 +133,21 @@ public class login {
             }
             if(First_Name.length() < 10)
             {
-                if(isalpha(First_Name)){
-                    LNcheck = SUCCESS;
+                if(First_Name.length() > 1)
+                {
+
+                    if(isalpha(First_Name))
+                    {
+                        First_Name_check = SUCCESS;
+                    }
+                    else
+                    {
+                        System.out.println("\nERROR: First Name must be only letter characters\n");
+                    }
                 }
                 else
                 {
-                    System.out.println("\nERROR: First Name must be only letter characters\n");
+                     System.out.println("\nERROR: First Name must be at minimum 2 letters long\n");
                 }
             }
             else
@@ -144,7 +155,8 @@ public class login {
                 System.out.println("\nERROR: First Name must be at most 10 characters\n");
             }
         }
-        while(LNcheck != SUCCESS){
+        //loop until a valid last name is inputted or STOP command is activated
+        while(Last_Name_check != SUCCESS){
             System.out.println("\nRemember: if you wish to stop trying to create a new login, input STOP\n");
             System.out.print("\nYour first name is: ");
             Last_Name = scan.next();
@@ -156,12 +168,20 @@ public class login {
             }
             if(Last_Name.length() < 10)
             {
-                if(isalpha(Last_Name)){
-                    LNcheck = SUCCESS;
+                if(Last_Name.length() > 1)
+                {
+                    if(isalpha(Last_Name))
+                    {
+                        Last_Name_check = SUCCESS;
+                    }
+                    else
+                    {
+                        System.out.println("\nERROR: Last Name must be only letter characters\n");
+                    }
                 }
                 else
                 {
-                    System.out.println("\nERROR: Last Name must be only letter characters\n");
+                    System.out.println("\nERROR: Last Name must be at minimum 2 letters long\n");
                 }
                 
             }
@@ -182,6 +202,10 @@ public class login {
      * @return boolean value representing if the word only is made up of letters or not
      */
     private static boolean isalpha(String word){
+
+        //loop checks every character in word
+        //if any character is not a letter the loop ends and returns false
+        //if all characters are confirmed to be letters, the loop ends and returns true
         for(int x = 0; x < word.length(); x++){
             if(Character.isLetter(word.charAt(x)) == false)
             {
@@ -224,11 +248,13 @@ public class login {
      */
     public static String[] newLoginUsernamePassword(){
         Scanner scan = new Scanner(System.in);
-        String[] result = {"null","null"};
+        String[] result = {"",""};
         short username_check = -1;
         short password_check = -1;
         String uname = "";
         String pword = "";
+
+        //loop until valid username is inputted or STOP command activated
         while(username_check != SUCCESS){
             System.out.println("\nRemember: if you wish to stop trying to create a new login, input STOP\n");
             System.out.print("\nYour username is: ");
@@ -241,6 +267,7 @@ public class login {
             }
             username_check = checkUsername(uname);
         }
+        //loop until valid password is inputted or STOP command activated
         while(password_check != SUCCESS){
             System.out.print("\nYour password is: ");
             pword = scan.next();
@@ -334,10 +361,12 @@ public class login {
         }
         try{
             Connection con = ConnectionUtility.getConnection();
-            String test = "SELECT * FROM login;";
+            String test = "SELECT username, pword FROM login;";
 
             PreparedStatement statement = con.prepareStatement(test);
 	        ResultSet rs = statement.executeQuery();
+
+            //loop until either there are no more usernames and passwords to compare or the inputted username and or inputter password is found already used
             while(rs.next())
             {
                 if(rs.getString("username").equals(uname))
