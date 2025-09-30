@@ -1,8 +1,89 @@
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.util.Scanner;
 
 public class Schedules {
+
+    /**
+     * Prompts the user to input a schedule name and attempts to add it for the specified user.
+     * 
+     * @param username The username of the user.
+     * @param password The password of the user.
+     */
+    public static void promptAddSchedule(String username, String password) {
+
+        boolean completed = false;
+
+        // Loop until a schedule is successfully added or the user decides to exit.
+        while (!completed) {
+            try {
+            Scanner scan = new Scanner(System.in);
+            System.out.println("Input the name of the new schedule.");
+            System.out.println("Your schedules must have a unique name.");
+            String scheduleName = scan.next();
+            scan.close();
+
+            if (scheduleName.isEmpty())
+                break;
+
+            if (scheduleName.length() > 45) {
+                System.out.println("Error: Schedule name must be 45 characters or less.");
+                continue;
+            }
+
+            addSchedule(username, password, scheduleName);
+
+            } catch (Exception e) {
+                if (e.getClass().getSimpleName().equals("SQLIntegrityConstraintViolationException"))
+                    System.out.println("Error: A schedule with that name already exists.");
+                else
+                    System.out.println("Error: " + e.getMessage());
+            } finally {
+                completed = true;
+                System.out.println("Sucessfully deleted schedule.");
+            }
+        }
+    }
+
+    /**
+     * Prompts the user to input a schedule name and attempts to remove it for the specified user.
+     * 
+     * @param username The username of the user.
+     * @param password The password of the user.
+     */
+    public static void promptRemoveSchedule(String username, String password) {
+
+        boolean completed = false;
+
+        // Loop until a schedule is successfully added or the user decides to exit.
+        while (!completed) {
+            try {
+            Scanner scan = new Scanner(System.in);
+            System.out.println("Input the name of the schedule to remove. ");
+            System.out.println("This will also delete all associated events. ");
+            String scheduleName = scan.next();
+            scan.close();
+
+            if (scheduleName.isEmpty())
+                break;
+
+            if (scheduleName.length() > 45) {
+                System.out.println("Error: Schedule name must be 45 characters or less.");
+                continue;
+            }
+
+            removeSchedule(username, password, scheduleName);
+
+            } catch (Exception e) {
+                System.out.println("Error: " + e.getMessage());
+            } finally {
+                completed = true;
+                System.out.println("Sucessfully deleted schedule. ");
+            }
+
+        }
+    }
 
     /**
      * Adds a new schedule for the specified user.
@@ -53,6 +134,6 @@ public class Schedules {
 
         //If we do not get any row in return, or that row contains 0 (no output), then throw an exception.
         if (!rs.next() || rs.getInt(1) == 0)
-            throw new Exception("Schedule not found or could not be deleted");
+            throw new Exception("Schedule not found");
     }
 }
