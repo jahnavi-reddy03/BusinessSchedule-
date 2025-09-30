@@ -1,7 +1,17 @@
 import java.sql.Connection;
 import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 
 public class Schedules {
+
+    /**
+     * Adds a new schedule for the specified user.
+     * 
+     * @param username     The username of the user.
+     * @param password     The password of the user.
+     * @param scheduleName The name of the new schedule.
+     * @throws Exception If the user credentials are invalid or if a database error occurs.
+     */
     public static void addSchedule(String username, String password, String scheduleName) throws Exception {
         Connection con = ConnectionUtility.getConnection();
 
@@ -10,12 +20,22 @@ public class Schedules {
             throw new Exception("Invalid username or password");
         }
 
+        //Create a new entry in calendar_info with the user's id and the schedule's name.
+        //The calender id is auto-incremented and thus excluded.
         PreparedStatement stmt = con.prepareStatement("INSERT INTO calendar_info (user_id, cal_name) VALUES (?, ?);");
         stmt.setInt(1, userID);
         stmt.setString(2, scheduleName);
         stmt.executeUpdate();
     }
 
+    /**
+     * Removes a schedule for the specified user.
+     * 
+     * @param username     The username of the user.
+     * @param password     The password of the user.
+     * @param scheduleName The name of the schedule to be removed.
+     * @throws Exception If the user credentials are invalid, the schedule does not exist, or if a database error occurs.
+     */
     public static void removeSchedule(String username, String password, String scheduleName) throws Exception {
         Connection con = ConnectionUtility.getConnection();
 
@@ -24,9 +44,15 @@ public class Schedules {
             throw new Exception("Invalid username or password");
         }
 
+        //Runs a function with a series of updates to delete the schedule and all associated events.
+        //SQL function is contained in sql/funcions.sql
         PreparedStatement stmt = con.prepareStatement("SELECT deleteCalendar(?, ?);");
         stmt.setInt(1, userID);
         stmt.setString(2, scheduleName);
-        stmt.executeUpdate();
+        ResultSet rs = stmt.executeQuery();
+
+        //If we do not get any row in return, or that row contains 0 (no output), then throw an exception.
+        if (!rs.next() || rs.getInt(1) == 0)
+            throw new Exception("Schedule not found or could not be deleted");
     }
 }
