@@ -6,27 +6,49 @@ import java.lang.Character;
 
 
 public class login {
-    private static short SUCCESS = 0;
-    private static short ACCESS_FAIL = -10;
-    private static short STOP = -11;
+
+    //flags to tell what the outcome of some functions are:
+
+    private static final short SUCCESS = 0;                            //everything worked out flag
+    private static final short ACCESS_FAIL = -10;                      //database connectivity failed flag
+    private static final short STOP = -11;                             //keyword user types when wishing to stop trying to make a new account and login
+    private static final short USERNAME_IS_NOT_PASSWORD_FAIL = -1;     //the inputted username and password are exactly the same
+    private static final short USERNAME_MIN_CHARACTER_LIMIT_FAIL = -2; //the inputted username is below the minimum character requirement for a valid username
+    private static final short USERNAME_MAX_CHARACTER_LIMIT_FAIL = -3; //the inputted username is above the maximum character requirement for a valid username
+    private static final short PASSWORD_MIN_CHARACTER_LIMIT_FAIL = -4; //the inputted password is below the minimum character requirement for a valid password
+    private static final short PASSWORD_MAX_CHARACTER_LIMIT_FAIL = -5; //the inputted password is above the maximum character requirement for a valid password
+    private static final short USERNAME_UNIQUENESS_CHECK_FAIL = -6;    //the inputted username is already in use
+    private static final short PASSWORD_UNIQUENESS_CHECK_FAIL = -7;    //the inputted password is already in use
+    /**
+     * 
+     * @param args
+     */
     public static void main(String[] args){
         int state = newUser();
         if(state == ACCESS_FAIL){
-            System.out.print("\n Please try later as we attempt to fix what is causing the issue\n");
+            System.out.print("\nPlease try later as we attempt to fix what is causing the issue\n");
         }
         else
         {
             if(state == STOP){
-                System.out.print("\n Have a nice day\n");
+                System.out.print("\nHave a nice day\n");
             }
             else{
-                System.out.print("\n Your new account and login are set up\n");
+                System.out.print("\nYour new account and login are set up\n");
             }
 
         }
 
         
     }
+
+    /**
+     * 
+     * @return short flag 
+     *                   the SUCCESS flag happens when everything works
+     *                   the ACCESS_FAIL flag when newID() fails to connect to database
+     *                   the STOP flag when user inputted termination command STOP as an inputted it as their first or last name in the getName() function
+     */
     public static short newUser(){
         int new_id = newID();
         if(new_id == ACCESS_FAIL){
@@ -51,16 +73,18 @@ public class login {
             con.close();
             newLogin(new_id);
         }catch(Exception e){
-            System.out.println("error" + e.getMessage());
+            System.out.println("conectivity error" + e.getMessage());
             e.printStackTrace();
             return ACCESS_FAIL;
         }
         return SUCCESS;
     }
-    /*
-     * @Return: int that represents an id value that is not being used by any other account
-     *          or ACCESS_FAIL to communicate a failure to access the database
-     */
+    
+     /**
+      * 
+      * @return int that represents an id value that is not being used by any other account
+      *          or ACCESS_FAIL to communicate a failure to access the database
+      */
     private static int newID(){
         
             try{
@@ -76,11 +100,18 @@ public class login {
                 con.close();
                 return id + 1;
             }catch(Exception e){
-                System.out.println("error" + e.getMessage());
+                System.out.println("conectivity error" + e.getMessage());
                 e.printStackTrace();
                 return ACCESS_FAIL;
             }
     }
+    /**
+     * 
+     * @return String array called result that has its first element as what the user inputted for a first name
+     *                and the second element being its last element and it being what the user inputted for a last name
+     *         If the first element is STOP then the array acts as if the STOP flag is sent
+     *         if the first element is null then the array acts like an ACCESS_FAIL flag is sent
+     */
     private static String[] getName(){
         Scanner scan = new Scanner(System.in);
         short FNcheck = 1;
@@ -89,7 +120,7 @@ public class login {
         String Last_Name = "";
         String[] result = {"null","null"};
         while(FNcheck != SUCCESS){
-            System.out.println("\nRemember: if you wish to stop trying to create a new login, input STOP\n");
+            System.out.println("\nRemember: if you wish to stop trying to create a new account, input STOP\n");
             System.out.print("\nYour first name is: ");
             First_Name = scan.next();
             if(First_Name.equals("STOP"))
@@ -145,6 +176,11 @@ public class login {
         return result;
     }
 
+    /**
+     * 
+     * @param String word represents a user input
+     * @return boolean value representing if the word only is made up of letters or not
+     */
     private static boolean isalpha(String word){
         for(int x = 0; x < word.length(); x++){
             if(Character.isLetter(word.charAt(x)) == false)
@@ -154,6 +190,11 @@ public class login {
         }
         return true;
     }
+    /**
+     * 
+     * @param int id represents the new account's id that this new login is going to associate with
+     * 
+     */
     private static void newLogin(int id){
         String[] credential = newLoginUsernamePassword();
         try{
@@ -171,12 +212,16 @@ public class login {
             con.close();
             
         }catch(Exception e){
-            System.out.println("error" + e.getMessage());
+            System.out.println("conectivity error" + e.getMessage());
             e.printStackTrace();
             
         }
 
     }
+    /**
+     * 
+     * @return String array reselt that holds the user inputted username and password
+     */
     public static String[] newLoginUsernamePassword(){
         Scanner scan = new Scanner(System.in);
         String[] result = {"null","null"};
@@ -216,6 +261,12 @@ public class login {
         
         return result;
     }
+
+    /**
+     * 
+     * @param String uname represents the input the user made for what the username should be
+     * @return short value representing either a termination command or a check the input failed to pass
+     */
     public static short checkUsername(String uname){
         
         
@@ -226,19 +277,24 @@ public class login {
         if(uname.length() < 5)
         {
             System.out.println("\nERROR: your username needs to be atleast 5 characters long\n");
-            return -2;
+            return USERNAME_MIN_CHARACTER_LIMIT_FAIL;
         }
         else
         {
             if(uname.length() > 10)
             {
                 System.out.println("\nERROR: your username needs to be at most 10 characters long\n");
-                return -3;
+                return USERNAME_MAX_CHARACTER_LIMIT_FAIL;
             }
         }
         return SUCCESS;
     }
 
+    /**
+     * 
+     * @param pword represents the input the user made for what the password should be
+     * @return short value representing either a termination command or a check the input failed to pass
+     */
     public static short checkPassword(String pword){
         if(pword.equals("STOP"))
         {
@@ -248,25 +304,33 @@ public class login {
         if(pword.length() < 8)
         {
             System.out.println("\nERROR: your password needs to be atleast 8 characters long\n");
-            return -4;
+            return PASSWORD_MIN_CHARACTER_LIMIT_FAIL;
         }
         else
         {
             if(pword.length() > 32)
             {
                 System.out.println("\nERROR: your password needs to be at most 32 characters long\n");
-                return -5;
+                return PASSWORD_MAX_CHARACTER_LIMIT_FAIL;
             }
         }
         return SUCCESS;
     }
+
+    /**
+     * 
+     * @param uname  represents the input the user made for what the username should be
+     * @param pword represents the input the user made for what the password should be
+     * @return the SUCCESS flag if all checks pass and there are no errors
+     *         the ACCESS_FAIL flag if connection to the database fails to work
+     */
     public static short finalCheck(String uname, String pword){
         
             
         if(uname.equals(pword))
         {
             System.out.println("\nERROR: your username and password cannot be the same\n");
-            return -1;
+            return USERNAME_IS_NOT_PASSWORD_FAIL;
         }
         try{
             Connection con = ConnectionUtility.getConnection();
@@ -279,18 +343,18 @@ public class login {
                 if(rs.getString("username").equals(uname))
                 {
                     System.out.println("\nERROR: your username is too predicatable\n");
-                    return -6;
+                    return USERNAME_UNIQUENESS_CHECK_FAIL;
                 }
                 if(rs.getString("pword").equals(pword))
                 {
                     System.out.println("\nERROR: your password is too predicatable\n");
-                    return -7;
+                    return PASSWORD_UNIQUENESS_CHECK_FAIL;
                 }
             }
             con.close();
             return SUCCESS;
         }catch(Exception e){
-            System.out.println("error" + e.getMessage());
+            System.out.println("conectivity error" + e.getMessage());
             e.printStackTrace();
             return ACCESS_FAIL;
         }
