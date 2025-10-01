@@ -231,7 +231,6 @@ public class login {
                 System.out.println("\nERROR: Last Name must be at most 10 characters\n");
             }
         }
-        scan.close();
         result[0] = First_Name;
         result[1] = Last_Name;
         return result;
@@ -266,7 +265,7 @@ public class login {
             
             Connection con = ConnectionUtility.getConnection();
 
-            String insertNewUser = "INSERT INTO login ('user_id,'username','pword') VALUES (?,?,?);";
+            String insertNewUser = "INSERT INTO login (user_id,username,pword) VALUES (?,?,?);";
 
             PreparedStatement statement = con.prepareStatement(insertNewUser);
             statement.setInt(1,id);
@@ -298,7 +297,7 @@ public class login {
         //loop until valid username is inputted or STOP command activated
         while(username_check != SUCCESS){
             System.out.println("\nRemember: if you wish to stop trying to create a new login or attempt to login, input STOP\n");
-            System.out.print("\nYour username is: ");
+            System.out.println("\nYour username is: ");
             uname = scan.next();
             if(uname.equals("STOP"))
             {
