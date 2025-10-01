@@ -83,19 +83,7 @@ The `event_management_schema.sql` includes:
 - `verifyEventInDatabase()` - Database verification
 - `verifyEventInCalendar()` - Calendar integration verification
 
-#### 2.1.3 EventManagementTestSuite.java
-
-**Location**: `src/EventManagementTestSuite.java`
-
-**Purpose**: JUnit-based test suite for automated testing
-
-**JUnit Test Methods**:
-
-- `testAnyUserEventCreateSuccess()` - JUnit test for event creation
-- `testAnyUserEventEditSuccess()` - JUnit test for event editing
-- Various error handling and validation tests
-
-#### 2.1.4 ConnectionUtility.java (Updated)
+#### 2.1.3 ConnectionUtility.java (Updated)
 
 **Location**: `src/ConnectionUtility.java`
 
@@ -191,21 +179,9 @@ javac -cp ".;../lib/mysql-connector-j-9.4.0.jar" EventManager.java EventTestCase
 
 ### 4.4 Test Execution
 
-#### 4.4.1 Manual Test Cases
-
 ```powershell
 # Run manual test cases (from src directory)
 java -cp ".;../lib/mysql-connector-j-9.4.0.jar" EventTestCases
-```
-
-#### 4.4.2 JUnit Test Suite
-
-```powershell
-# Compile JUnit tests (from src directory)
-javac -cp ".;../lib/junit-4.13.2.jar;../lib/hamcrest-core-1.3.jar;../lib/mysql-connector-j-9.4.0.jar" EventManagementTestSuite.java
-
-# Run JUnit tests
-java -cp ".;../lib/junit-4.13.2.jar;../lib/hamcrest-core-1.3.jar;../lib/mysql-connector-j-9.4.0.jar" org.junit.runner.JUnitCore EventManagementTestSuite
 ```
 
 ### 4.5 Complete Workflow (All Commands)
@@ -226,31 +202,9 @@ java -cp ".;../lib/mysql-connector-j-9.4.0.jar" EventTestCases
 
 ---
 
-## 5. File Structure
+## 5. Key Features Implemented
 
-```
-BuisnessSchedule/
-├── sql/
-│   ├── event_management_schema.sql    # Complete database schema
-│   └── test678.sql                    # Original test schema
-├── src/
-│   ├── EventManager.java              # Event CRUD operations
-│   ├── EventTestCases.java            # Manual test cases
-│   ├── EventManagementTestSuite.java  # JUnit test suite
-│   ├── ConnectionUtility.java         # Database connection utility
-│   └── [other existing files]
-├── lib/
-│   ├── mysql-connector-j-9.4.0.jar   # MySQL database driver
-│   ├── junit-4.13.2.jar              # JUnit testing framework
-│   └── hamcrest-core-1.3.jar         # JUnit dependency
-└── COMPLETE_DOCUMENTATION.md          # This documentation file
-```
-
----
-
-## 6. Key Features Implemented
-
-### 6.1 Event Management Capabilities
+### 5.1 Event Management Capabilities
 
 - Create new calendar events with validation
 - Edit existing events (title, time, duration)
@@ -258,23 +212,22 @@ BuisnessSchedule/
 - Persist all data in MySQL database
 - Comprehensive error handling
 
-### 6.2 Database Integration
+### 5.2 Database Integration
 
 - Remote MySQL database connectivity
 - Transaction management
 - Foreign key constraint handling
 - Data integrity validation
 
-### 6.3 Testing Framework
+### 5.3 Testing Framework
 
 - Manual test execution with detailed reporting
-- JUnit-based automated testing
 - Database verification methods
 - Precondition and result validation
 
 ---
 
-## 7. Success Metrics
+## 6. Metrics
 
 - **Database Schema**: Successfully deployed to remote MySQL server
 - **Code Implementation**: 4 main classes implemented with full functionality
