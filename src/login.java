@@ -1,6 +1,7 @@
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.util.InputMismatchException;
 import java.util.Scanner;
 import java.lang.Character;
 
@@ -17,8 +18,8 @@ public class login {
     private static final short USERNAME_MAX_CHARACTER_LIMIT_FAIL = -3; //the inputted username is above the maximum character requirement for a valid username
     private static final short PASSWORD_MIN_CHARACTER_LIMIT_FAIL = -4; //the inputted password is below the minimum character requirement for a valid password
     private static final short PASSWORD_MAX_CHARACTER_LIMIT_FAIL = -5; //the inputted password is above the maximum character requirement for a valid password
-    private static final short USERNAME_UNIQUENESS_CHECK_FAIL = -6;    //the inputted username is already in use
-    private static final short PASSWORD_UNIQUENESS_CHECK_FAIL = -7;    //the inputted password is already in use
+    private static final short UNIQUENESS_CHECK_FAIL = -6;             //the inputted username or password is already in use
+    
     /**
      * 
      * @param args
@@ -41,7 +42,45 @@ public class login {
 
         
     }
+    public static int loggingIn(){
+        String[] log = {"",""};
+        Connection con = ConnectionUtility.getConnection();
+        while(log[0]!="STOP")
+        {
+            log = loginUsernamePassword();
+            if(log[0].equals("AF")){
+                return ACCESS_FAIL;
+            }
+            if(log[0].equals("STOP") == false && log[0].equals("ER") == false)
+            {
+                try{
+            
+                
+                    String insertNewUser = "SELECT user_id FROM login WHERE username=(?) and pword=(?);";
 
+                    PreparedStatement statement = con.prepareStatement(insertNewUser);
+                    statement.setString(1,log[0]);
+                    statement.setString(2,log[1]);
+
+	                ResultSet result = statement.executeQuery();
+                    try{
+                        int id = result.getInt(1);
+                        con.close();
+                        return id;
+                    }catch(InputMismatchException I){
+                        System.out.println("\nUsername and or Password is incorrect, try again");
+                    }
+            
+                }catch(Exception e){
+                    System.out.println("conectivity error" + e.getMessage());
+                    e.printStackTrace();
+                    return ACCESS_FAIL;
+                }
+            }
+        }
+        //con.close();
+        return STOP;
+    }
     /**
      * 
      * @return short flag 
@@ -220,12 +259,12 @@ public class login {
      * 
      */
     private static void newLogin(int id){
-        String[] credential = newLoginUsernamePassword();
+        String[] credential = loginUsernamePassword();
         try{
             
             Connection con = ConnectionUtility.getConnection();
 
-            String insertNewUser = "INSERT INTO login ('login_id,'username','pword') VALUES (?,?,?);";
+            String insertNewUser = "INSERT INTO login ('user_id,'username','pword') VALUES (?,?,?);";
 
             PreparedStatement statement = con.prepareStatement(insertNewUser);
             statement.setInt(1,id);
@@ -246,7 +285,7 @@ public class login {
      * 
      * @return String array reselt that holds the user inputted username and password
      */
-    public static String[] newLoginUsernamePassword(){
+    public static String[] loginUsernamePassword(){
         Scanner scan = new Scanner(System.in);
         String[] result = {"",""};
         short username_check = -1;
@@ -256,7 +295,7 @@ public class login {
 
         //loop until valid username is inputted or STOP command activated
         while(username_check != SUCCESS){
-            System.out.println("\nRemember: if you wish to stop trying to create a new login, input STOP\n");
+            System.out.println("\nRemember: if you wish to stop trying to create a new login or attempt to login, input STOP\n");
             System.out.print("\nYour username is: ");
             uname = scan.next();
             if(uname.equals("STOP"))
@@ -269,6 +308,7 @@ public class login {
         }
         //loop until valid password is inputted or STOP command activated
         while(password_check != SUCCESS){
+            System.out.println("\nRemember: if you wish to stop trying to create a new login or attempt to login, input STOP\n");
             System.out.print("\nYour password is: ");
             pword = scan.next();
             if(pword.equals("STOP"))
@@ -280,10 +320,21 @@ public class login {
             password_check = checkPassword(pword);
         }
         scan.close();
-        if(finalCheck(uname,pword) == SUCCESS)
+        short check_result = finalCheck(uname,pword);
+        if(check_result == SUCCESS)
         {
             result[0] = uname;
             result[1] = pword;
+        }
+        else
+        {
+            if(check_result == ACCESS_FAIL){
+                result[0] = "AF";
+            }
+            else
+            {
+                result[0] = "ER";
+            }
         }
         
         return result;
@@ -369,16 +420,14 @@ public class login {
             //loop until either there are no more usernames and passwords to compare or the inputted username and or inputter password is found already used
             while(rs.next())
             {
-                if(rs.getString("username").equals(uname))
+                //the reason why there is no difference between a username uniqueness failure and a password
+                //uniqueness failure is to not accidentally reveal any passwords of other accounts
+                if(rs.getString("username").equals(uname) || rs.getString("pword").equals(pword))
                 {
-                    System.out.println("\nERROR: your username is too predicatable\n");
-                    return USERNAME_UNIQUENESS_CHECK_FAIL;
+                    System.out.println("\nERROR: your username and or password is too predicatable\n");
+                    return UNIQUENESS_CHECK_FAIL;
                 }
-                if(rs.getString("pword").equals(pword))
-                {
-                    System.out.println("\nERROR: your password is too predicatable\n");
-                    return PASSWORD_UNIQUENESS_CHECK_FAIL;
-                }
+                
             }
             con.close();
             return SUCCESS;
