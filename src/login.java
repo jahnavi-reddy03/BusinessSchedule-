@@ -66,6 +66,7 @@ public class login {
                     try{
                         int id = result.getInt(1);
                         con.close();
+                        System.out.println("YAY");
                         return id;
                     }catch(InputMismatchException I){
                         System.out.println("\nUsername and or Password is incorrect, try again");
@@ -101,14 +102,14 @@ public class login {
             
             Connection con = ConnectionUtility.getConnection();
 
-            String insertNewUser = "INSERT INTO users ('user_id', 'user_role','first_name','last_name') VALUES (?,0,?,?);";
+            String insertNewUser = "INSERT INTO users(user_role,first_name,last_name) VALUES (0,?,?);";
 
             PreparedStatement statement = con.prepareStatement(insertNewUser);
-            statement.setInt(1,new_id);
-            statement.setString(3,name[0]);
-            statement.setString(4,name[1]);
+            //statement.setInt(1,new_id);
+            statement.setString(1,name[0]);
+            statement.setString(2,name[1]);
 
-	        statement.executeQuery();
+	        statement.executeUpdate();
             con.close();
             newLogin(new_id);
         }catch(Exception e){
@@ -272,7 +273,7 @@ public class login {
             statement.setString(2,credential[0]);
             statement.setString(3,credential[1]);
 
-	        statement.executeQuery();
+	        statement.executeUpdate();
             con.close();
             
         }catch(Exception e){
