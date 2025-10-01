@@ -135,6 +135,7 @@ public class login {
             
 
 	            ResultSet rs = statement.executeQuery();
+                rs.next();
                 int id = rs.getInt(1);
                 con.close();
                 return id + 1;
@@ -197,7 +198,7 @@ public class login {
         //loop until a valid last name is inputted or STOP command is activated
         while(Last_Name_check != SUCCESS){
             System.out.println("\nRemember: if you wish to stop trying to create a new login, input STOP\n");
-            System.out.print("\nYour first name is: ");
+            System.out.print("\nYour last name is: ");
             Last_Name = scan.next();
             if(Last_Name.equals("STOP"))
             {
