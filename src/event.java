@@ -52,6 +52,7 @@ class Schedule {
     }
 }
 
+//Users
 class User {
     private String username;
     private boolean loggedIn;
