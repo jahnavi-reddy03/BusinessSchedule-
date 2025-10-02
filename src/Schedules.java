@@ -5,6 +5,31 @@ import java.util.Scanner;
 
 public class Schedules {
 
+    public static void main(String[] args) {
+        boolean completed = false;
+
+        while (!completed) {
+            String username = "johnsmith";
+            String password = "password";
+
+            System.out.println("Would you like to add or remove a schedule?");
+            Scanner scan = new Scanner(System.in);
+            String response = scan.next();
+
+            switch (response.toLowerCase()) {
+                case "add":
+                    promptAddSchedule(username, password);
+                    completed = true;
+                    break;
+                case "remove":
+                    promptRemoveSchedule(username, password);
+                    completed = true;
+                    break;
+                default:
+                    System.out.println("Invalid response. Please enter 'add' or 'remove'.");
+            }
+        }
+    }
     /**
      * Prompts the user to input a schedule name and attempts to add it for the specified user.
      * 
@@ -22,7 +47,6 @@ public class Schedules {
             System.out.println("Input the name of the new schedule.");
             System.out.println("Your schedules must have a unique name.");
             String scheduleName = scan.next();
-            scan.close();
 
             if (scheduleName.isEmpty())
                 break;
@@ -41,7 +65,7 @@ public class Schedules {
                     System.out.println("Error: " + e.getMessage());
             } finally {
                 completed = true;
-                System.out.println("Sucessfully deleted schedule.");
+                System.out.println("Sucessfully added schedule.");
             }
         }
     }
