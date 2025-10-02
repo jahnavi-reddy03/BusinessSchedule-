@@ -1,7 +1,7 @@
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
-import java.util.InputMismatchException;
+//import java.util.InputMismatchException;
 import java.util.Scanner;
 import java.lang.Character;
 
@@ -25,7 +25,7 @@ public class login {
      * @param args
      */
     public static void main(String[] args){
-        int state = loggingIn();//newUser();
+        int state = newUser();//loggingIn();
         if(state == ACCESS_FAIL){
             System.out.print("\nPlease try later as we attempt to fix what is causing the issue\n");
         }
@@ -69,7 +69,7 @@ public class login {
                         con.close();
                         System.out.println("YAY");
                         return id;
-                    }catch(InputMismatchException I){
+                    }catch(Exception I){
                         System.out.println("\nUsername and or Password is incorrect, try again");
                     }
             
@@ -358,7 +358,7 @@ public class login {
             }
             password_check = checkPassword(pword);
         }
-        scan.close();
+        //scan.close();
         short check_result = finalCheck(uname,pword, X);
         if(check_result == SUCCESS)
         {
