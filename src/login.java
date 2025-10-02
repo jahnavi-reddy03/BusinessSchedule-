@@ -262,7 +262,14 @@ public class login {
      */
     private static void newLogin(int id){
         String[] credential = loginUsernamePassword(true);
-        if(credential[0].equals("STOP")){
+
+        //loop will continue to ask for new username and password so long as 
+        //the inputted username and password fail the final checks due to it violating 
+        //the uniqueness rules of usernames and passwords
+        while(credential[0].equals("ER")){
+            credential = loginUsernamePassword(true);
+        }
+        if(credential[0].equals("STOP") || credential[0].equals("AF")){
             try{
             
             Connection con = ConnectionUtility.getConnection();
@@ -273,8 +280,15 @@ public class login {
             statement.setInt(1,id);
 
 	        statement.executeUpdate();
-            System.out.println("As you have decided to not create a valid login with your new account " +
-            "your new account is thus deleted as all new accounts must immediatly create a login\nHave a nice day\n");
+
+            if(credential[0].equals("STOP")){
+                System.out.println("As you have decided to not create a valid login with your new account " +
+                "your new account is thus deleted as all new accounts must immediatly create a login\nHave a nice day\n");
+            }
+            else
+            {
+                System.out.println("\nPlease try later as we attempt to fix what is causing the issue\n");
+            }
             con.close();
             
             }catch(Exception e){
