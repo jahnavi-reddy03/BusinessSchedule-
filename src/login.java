@@ -1,7 +1,7 @@
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
-import java.util.InputMismatchException;
+//import java.util.InputMismatchException;
 import java.util.Scanner;
 import java.lang.Character;
 
@@ -25,7 +25,7 @@ public class login {
      * @param args
      */
     public static void main(String[] args){
-        int state = newUser();
+        int state = newUser();//loggingIn();
         if(state == ACCESS_FAIL){
             System.out.print("\nPlease try later as we attempt to fix what is causing the issue\n");
         }
@@ -47,7 +47,7 @@ public class login {
         Connection con = ConnectionUtility.getConnection();
         while(log[0]!="STOP")
         {
-            log = loginUsernamePassword();
+            log = loginUsernamePassword(false);
             if(log[0].equals("AF")){
                 return ACCESS_FAIL;
             }
@@ -64,11 +64,12 @@ public class login {
 
 	                ResultSet result = statement.executeQuery();
                     try{
+                        result.next();
                         int id = result.getInt(1);
                         con.close();
                         System.out.println("YAY");
                         return id;
-                    }catch(InputMismatchException I){
+                    }catch(Exception I){
                         System.out.println("\nUsername and or Password is incorrect, try again");
                     }
             
@@ -260,25 +261,62 @@ public class login {
      * 
      */
     private static void newLogin(int id){
-        String[] credential = loginUsernamePassword();
-        try{
+        String[] credential = loginUsernamePassword(true);
+
+        //loop will continue to ask for new username and password so long as 
+        //the inputted username and password fail the final checks due to it violating 
+        //the uniqueness rules of usernames and passwords
+        while(credential[0].equals("ER")){
+            credential = loginUsernamePassword(true);
+        }
+        if(credential[0].equals("STOP") || credential[0].equals("AF")){
+            try{
             
             Connection con = ConnectionUtility.getConnection();
 
-            String insertNewUser = "INSERT INTO login (user_id,username,pword) VALUES (?,?,?);";
+            String deleteAccountWithoutLogin = "DELETE FROM users WHERE user_id = (?);";
 
-            PreparedStatement statement = con.prepareStatement(insertNewUser);
+            PreparedStatement statement = con.prepareStatement(deleteAccountWithoutLogin);
             statement.setInt(1,id);
-            statement.setString(2,credential[0]);
-            statement.setString(3,credential[1]);
 
 	        statement.executeUpdate();
+
+            if(credential[0].equals("STOP")){
+                System.out.println("As you have decided to not create a valid login with your new account " +
+                "your new account is thus deleted as all new accounts must immediatly create a login\nHave a nice day\n");
+            }
+            else
+            {
+                System.out.println("\nPlease try later as we attempt to fix what is causing the issue\n");
+            }
             con.close();
             
-        }catch(Exception e){
+            }catch(Exception e){
             System.out.println("conectivity error" + e.getMessage());
             e.printStackTrace();
             
+            }
+
+        }else{
+            try{
+            
+                Connection con = ConnectionUtility.getConnection();
+
+                String insertNewLogin = "INSERT INTO login (user_id,username,pword) VALUES (?,?,?);";
+
+                PreparedStatement statement = con.prepareStatement(insertNewLogin);
+                statement.setInt(1,id);
+                statement.setString(2,credential[0]);
+                statement.setString(3,credential[1]);
+
+	            statement.executeUpdate();
+                con.close();
+            
+            }catch(Exception e){
+                System.out.println("conectivity error" + e.getMessage());
+                e.printStackTrace();
+            
+            }
         }
 
     }
@@ -286,7 +324,7 @@ public class login {
      * 
      * @return String array reselt that holds the user inputted username and password
      */
-    public static String[] loginUsernamePassword(){
+    public static String[] loginUsernamePassword(boolean X){
         Scanner scan = new Scanner(System.in);
         String[] result = {"",""};
         short username_check = -1;
@@ -320,8 +358,8 @@ public class login {
             }
             password_check = checkPassword(pword);
         }
-        scan.close();
-        short check_result = finalCheck(uname,pword);
+        //scan.close();
+        short check_result = finalCheck(uname,pword, X);
         if(check_result == SUCCESS)
         {
             result[0] = uname;
@@ -403,7 +441,8 @@ public class login {
      * @return the SUCCESS flag if all checks pass and there are no errors
      *         the ACCESS_FAIL flag if connection to the database fails to work
      */
-    public static short finalCheck(String uname, String pword){
+    public static short finalCheck(String uname, String pword, boolean X)
+    {
         
             
         if(uname.equals(pword))
@@ -411,34 +450,38 @@ public class login {
             System.out.println("\nERROR: your username and password cannot be the same\n");
             return USERNAME_IS_NOT_PASSWORD_FAIL;
         }
-        try{
-            Connection con = ConnectionUtility.getConnection();
-            String test = "SELECT username, pword FROM login;";
+        if(X)
+        {
+            try{
+             Connection con = ConnectionUtility.getConnection();
+                String test = "SELECT username, pword FROM login;";
 
-            PreparedStatement statement = con.prepareStatement(test);
-	        ResultSet rs = statement.executeQuery();
+                PreparedStatement statement = con.prepareStatement(test);
+	            ResultSet rs = statement.executeQuery();
 
-            //loop until either there are no more usernames and passwords to compare or the inputted username and or inputter password is found already used
-            while(rs.next())
-            {
-                //the reason why there is no difference between a username uniqueness failure and a password
-                //uniqueness failure is to not accidentally reveal any passwords of other accounts
-                if(rs.getString("username").equals(uname) || rs.getString("pword").equals(pword))
+                //loop until either there are no more usernames and passwords to compare or the inputted username and or inputter password is found already used
+                while(rs.next())
                 {
-                    System.out.println("\nERROR: your username and or password is too predicatable\n");
-                    return UNIQUENESS_CHECK_FAIL;
-                }
+                    //the reason why there is no difference between a username uniqueness failure and a password
+                    //uniqueness failure is to not accidentally reveal any passwords of other accounts
+                    if(rs.getString("username").equals(uname) || rs.getString("pword").equals(pword))
+                    {
+                        System.out.println("\nERROR: your username and or password is too predicatable\n");
+                        return UNIQUENESS_CHECK_FAIL;
+                    }
                 
+                }
+                con.close();
+                return SUCCESS;
+            }catch(Exception e){
+                System.out.println("conectivity error" + e.getMessage());
+                e.printStackTrace();
+             return ACCESS_FAIL;
             }
-            con.close();
-            return SUCCESS;
-        }catch(Exception e){
-            System.out.println("conectivity error" + e.getMessage());
-            e.printStackTrace();
-            return ACCESS_FAIL;
         }
+        return SUCCESS;
         
-
+    
         
     }
 }
