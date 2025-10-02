@@ -1,12 +1,12 @@
 import java.util.*;
 
-class Event {
+class ScheduleEvent {
     private String title;
     private String date;
     private String time;
     private int durationMinutes;
 
-    public Event(String title, String date, String time, int durationMinutes) {
+    public ScheduleEvent(String title, String date, String time, int durationMinutes) {
         this.title = title;
         this.date = date;
         this.time = time;
@@ -27,7 +27,7 @@ class Event {
 
 class Schedule {
     private String name;
-    private List<Event> events;
+    private List<ScheduleEvent> events;
 
     public Schedule(String name) {
         this.name = name;
@@ -36,17 +36,17 @@ class Schedule {
 
     public String getName() { return name; }
 
-    public void addEvent(Event event) {
+    public void addEvent(ScheduleEvent event) {
         events.add(event);
     }
 
-    public List<Event> getEvents() {
+    public List<ScheduleEvent> getEvents() {
         return events;
     }
 
     public void showCalendarView() {
         System.out.println("Calendar View for schedule: " + name);
-        for (Event event : events) {
+        for (ScheduleEvent event : events) {
             System.out.println(event);
         }
     }
@@ -69,7 +69,7 @@ class User {
     }
 
     public boolean isLoggedIn() {
-        return loggedIn;
+         return loggedIn;
     }
 
     public void addSchedule(Schedule schedule) {
@@ -81,7 +81,7 @@ class User {
     }
 }
 
-public class event {
+public class ScheduleEventTest {
     public static void main(String[] args) {
         // Preconditions
         User user = new User("testuser");
@@ -99,7 +99,7 @@ public class event {
                 String eventTime = "14:00";
                 int eventDuration = 60;
 
-                Event newEvent = new Event(eventTitle, eventDate, eventTime, eventDuration);
+                ScheduleEvent newEvent = new ScheduleEvent(eventTitle, eventDate, eventTime, eventDuration);
                 schedule.addEvent(newEvent);
 
                 // Post Conditions: Show calendar view
