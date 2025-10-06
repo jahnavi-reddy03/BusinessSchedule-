@@ -46,9 +46,10 @@ public class Schedules {
             Scanner scan = new Scanner(System.in);
             System.out.println("Input the name of the new schedule.");
             System.out.println("Your schedules must have a unique name.");
+            System.out.println("Input nothing to return to previous menu.");
             String scheduleName = scan.next();
 
-            if (scheduleName.isEmpty())
+            if (scheduleName.isBlank())
                 break;
 
             if (scheduleName.length() > 45) {
@@ -59,14 +60,18 @@ public class Schedules {
             addSchedule(username, password, scheduleName);
 
             } catch (Exception e) {
-                if (e.getClass().getSimpleName().equals("SQLIntegrityConstraintViolationException"))
+                if (e.getClass().getSimpleName().equals("SQLIntegrityConstraintViolationException")) {
                     System.out.println("Error: A schedule with that name already exists.");
-                else
+                    continue;
+                } 
+                else {
                     System.out.println("Error: " + e.getMessage());
-            } finally {
-                completed = true;
-                System.out.println("Sucessfully added schedule.");
+                    continue;
+                }
             }
+            
+            completed = true;
+            System.out.println("Sucessfully added schedule.");
         }
     }
 
@@ -87,9 +92,8 @@ public class Schedules {
             System.out.println("Input the name of the schedule to remove. ");
             System.out.println("This will also delete all associated events. ");
             String scheduleName = scan.next();
-            scan.close();
 
-            if (scheduleName.isEmpty())
+            if (scheduleName.isBlank())
                 break;
 
             if (scheduleName.length() > 45) {
@@ -101,10 +105,11 @@ public class Schedules {
 
             } catch (Exception e) {
                 System.out.println("Error: " + e.getMessage());
-            } finally {
-                completed = true;
-                System.out.println("Sucessfully deleted schedule. ");
+                continue;
             }
+
+            completed = true;
+            System.out.println("Sucessfully deleted schedule. ");
 
         }
     }
