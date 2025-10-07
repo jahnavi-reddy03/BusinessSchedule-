@@ -57,6 +57,11 @@ public class Schedules {
                 continue;
             }
 
+            if (!scheduleName.matches("^[a-zA-Z0-9]*$")) {
+                System.out.println("Error: Can only use alpha-numeric characters.");
+                continue;
+            }
+
             addSchedule(username, password, scheduleName);
 
             } catch (Exception e) {
@@ -98,6 +103,11 @@ public class Schedules {
 
             if (scheduleName.length() > 45) {
                 System.out.println("Error: Schedule name must be 45 characters or less.");
+                continue;
+            }
+
+            if (!scheduleName.matches("^[a-zA-Z0-9]*$")) {
+                System.out.println("Error: Can only use alpha-numeric characters.");
                 continue;
             }
 
