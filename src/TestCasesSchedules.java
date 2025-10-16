@@ -121,4 +121,43 @@ public class TestCasesSchedules extends TestCase {
         assertThrows(Exception.class,
         () -> { Schedules.scheduleSetVisible("johnsmith", "password", "Personal", true); });
     }
+
+    /*
+     * Attempts to make a public schedule from user "johnsmith" private (password "password").
+     * The schedule's name is "Personal".
+     */
+    @Test
+    public void testScheduleMakeUnVisible() throws Exception {
+        Schedules.addSchedule("johnsmith", "password", "Personal");
+
+        Schedules.scheduleSetVisible("johnsmith", "password", "Personal", true);
+
+        try {
+            Schedules.scheduleSetVisible("johnsmith", "password", "Personal", false);
+        } catch (Exception e) {
+            fail(e.getClass().getSimpleName() + " was thrown: " + e.getMessage());
+        }
+    }
+
+    /*
+     * Attempts to make a non-existant schedule from user "johnsmith" private (password "password").
+     * The schedule's name is "Not Real".
+     */
+    @Test
+    public void testScheduleMakeNotRealUnVisible() throws Exception {
+        assertThrows(Exception.class,
+        () -> { Schedules.scheduleSetVisible("johnsmith", "password", "Not Real", false); });
+    }
+
+    /*
+     * Attempts to make a already private schedule from user "johnsmith" private again (password "password").
+     * The schedule's name is "Personal".
+     */
+    @Test
+    public void testScheduleMakeUnVisibleAgain() throws Exception {
+        Schedules.addSchedule("johnsmith", "password", "Personal");
+
+        assertThrows(Exception.class,
+        () -> { Schedules.scheduleSetVisible("johnsmith", "password", "Personal", false); });
+    }
 }

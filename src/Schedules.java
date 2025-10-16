@@ -2,6 +2,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.util.Scanner;
+@SuppressWarnings("resource")
 
 public class Schedules {
 
@@ -52,15 +53,9 @@ public class Schedules {
             if (scheduleName.isBlank())
                 break;
 
-            if (scheduleName.length() > 45) {
-                System.out.println("Error: Schedule name must be 45 characters or less.");
-                continue;
-            }
+            if (scheduleName.isBlank()) break;
 
-            if (!scheduleName.matches("^[a-zA-Z0-9]*$")) {
-                System.out.println("Error: Can only use alpha-numeric characters.");
-                continue;
-            }
+            if (!validScheduleName(scheduleName)) continue;
 
             addSchedule(username, password, scheduleName);
 
@@ -98,18 +93,9 @@ public class Schedules {
             System.out.println("This will also delete all associated events. ");
             String scheduleName = scan.next();
 
-            if (scheduleName.isBlank())
-                break;
+            if (scheduleName.isBlank()) break;
 
-            if (scheduleName.length() > 45) {
-                System.out.println("Error: Schedule name must be 45 characters or less.");
-                continue;
-            }
-
-            if (!scheduleName.matches("^[a-zA-Z0-9]*$")) {
-                System.out.println("Error: Can only use alpha-numeric characters.");
-                continue;
-            }
+            if (!validScheduleName(scheduleName)) continue;
 
             removeSchedule(username, password, scheduleName);
 
@@ -122,6 +108,20 @@ public class Schedules {
             System.out.println("Sucessfully deleted schedule. ");
 
         }
+    }
+
+    public static boolean validScheduleName(String scheduleName) {
+        if (scheduleName.length() > 45) {
+            System.out.println("Error: Schedule name must be 45 characters or less.");
+            return false;
+        }
+
+        if (!scheduleName.matches("^[a-zA-Z0-9]*$")) {
+            System.out.println("Error: Can only use alpha-numeric characters.");
+            return false;
+        }
+
+        return true;
     }
 
     /**
