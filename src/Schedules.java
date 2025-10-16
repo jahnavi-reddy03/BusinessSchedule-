@@ -135,6 +135,7 @@ public class Schedules {
     public static void addSchedule(String username, String password, String scheduleName) throws Exception {
         Connection con = ConnectionUtility.getConnection();
 
+        //User ID of -1 indicate no user found.
         int userID = ConnectionUtility.getUserID(con, username, password);
         if (userID == -1) {
             throw new Exception("Invalid username or password");
@@ -159,6 +160,7 @@ public class Schedules {
     public static void removeSchedule(String username, String password, String scheduleName) throws Exception {
         Connection con = ConnectionUtility.getConnection();
 
+        //User ID of -1 indicate no user found.
         int userID = ConnectionUtility.getUserID(con, username, password);
         if (userID == -1) {
             throw new Exception("Invalid username or password");
@@ -174,5 +176,42 @@ public class Schedules {
         //If we do not get any row in return, or that row contains 0 (no output), then throw an exception.
         if (!rs.next() || rs.getInt(1) == 0)
             throw new Exception("Schedule not found");
+    }
+
+    public static void scheduleSetVisible(String username, String password, String scheduleName, boolean visible) throws Exception {
+        Connection con = ConnectionUtility.getConnection();
+        int visibleValue = visible ? 1 : 0;
+
+        //User ID of -1 indicate no user found.
+        int userID = ConnectionUtility.getUserID(con, username, password);
+        if (userID == -1) {
+            throw new Exception("Invalid username or password");
+        }
+
+        //Check if the calendar is already public
+        PreparedStatement stmt = con.prepareStatement("SELECT * FROM calendar_info WHERE public_access = ? AND user_id = ? AND cal_name = ?;");
+        stmt.setInt(1, visibleValue);
+        stmt.setInt(2, userID);
+        stmt.setString(3, scheduleName);
+        ResultSet rs = stmt.executeQuery();
+        if (rs.next())
+        {
+            if (visible)
+                throw new Exception("Schedule " + scheduleName + " is already public");
+            else
+                throw new Exception("Schedule " + scheduleName + " is already hidden");
+        }
+            
+
+        //Get the row that matches the user's id and selected schedule name, and set the public access value to 1.
+        PreparedStatement stmt1 = con.prepareStatement("UPDATE calendar_info SET public_access = ? WHERE user_id = ? AND cal_name = ?;");
+        stmt1.setInt(1, visibleValue);
+        stmt1.setInt(2, userID);
+        stmt1.setString(3, scheduleName);
+        int result = stmt1.executeUpdate();
+
+        //If we have a result set value
+        if (result == 0)
+            throw new Exception("Schedule " + scheduleName + " not found");
     }
 }

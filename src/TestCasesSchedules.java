@@ -3,9 +3,13 @@ import static org.junit.Assert.assertThrows;
 import java.sql.Connection;
 import java.sql.SQLIntegrityConstraintViolationException;
 
+import org.junit.Before;
+import org.junit.Test;
+
 import junit.framework.TestCase;
 
 public class TestCasesSchedules extends TestCase {
+
     public static void main(String[] var0) throws Exception {
         junit.textui.TestRunner.run(TestCasesSchedules.class);
     }
@@ -19,7 +23,9 @@ public class TestCasesSchedules extends TestCase {
      * Deletes ALL schedules and events.
      * Ran before each test case.
     */
+    @Before
     public void setUp() throws Exception {
+        System.out.println(this.getName());
         Connection con = ConnectionUtility.getConnection();
         con.prepareStatement("DELETE FROM event_list;").executeUpdate();
         con.prepareStatement("DELETE FROM calendar;").executeUpdate();
@@ -30,6 +36,7 @@ public class TestCasesSchedules extends TestCase {
      * Attempts to add a schedule for the user "johnsmith" named "Test Schedule".
      * Fails if any exception is thrown.
     */
+    @Test
     public void testAddSchedule() throws Exception {
         try {
             Schedules.addSchedule("johnsmith", "password", "Test Schedule");
@@ -42,6 +49,7 @@ public class TestCasesSchedules extends TestCase {
      * Attempts to add a schedule for the user "johnsmith" named "Test Schedule" twice.
      * The second attempt should fail with a SQLIntegrityConstraintViolationException.
     */
+    @Test
     public void testAddScheduleNoDupes() throws Exception {
         Schedules.addSchedule("johnsmith", "password", "Test Schedule");
 
@@ -53,6 +61,7 @@ public class TestCasesSchedules extends TestCase {
      * Attempts to remove a schedule for the user "johnsmith" named "Test Schedule".
      * Fails if any exception is thrown.
     */
+    @Test
     public void testRemoveSchedule() throws Exception {
         Schedules.addSchedule("johnsmith", "password", "Test Schedule");
         
@@ -67,9 +76,49 @@ public class TestCasesSchedules extends TestCase {
      * Attempts to remove a non-existant schedule for the user "johnsmith" named "Test Schedule".
      * Should fail with a generic Exception.
     */
+    @Test
     public void testRemoveScheduleNonExistant() throws Exception {
 
         assertThrows(Exception.class,
         () -> { Schedules.removeSchedule("johnsmith", "password", "Test Schedule"); });
+    }
+
+    /*
+     * Attempts to make a schedule from user "johnsmith" public to other users (password "password").
+     * The schedule's name is "Personal".
+     */
+    @Test
+    public void testScheduleMakeVisible() throws Exception {
+        Schedules.addSchedule("johnsmith", "password", "Personal");
+
+        try {
+            Schedules.scheduleSetVisible("johnsmith", "password", "Personal", true);
+        } catch (Exception e) {
+            fail(e.getClass().getSimpleName() + " was thrown: " + e.getMessage());
+        }
+    }
+
+    /*
+     * Attempts to make a non-existant schedule from user "johnsmith" public to other users (password "password").
+     * The schedule's name is "Not Real".
+     */
+    @Test
+    public void testScheduleMakeNotRealVisible() throws Exception {
+        assertThrows(Exception.class,
+        () -> { Schedules.scheduleSetVisible("johnsmith", "password", "Not Real", true); });
+    }
+
+    /*
+     * Attempts to make a already public schedule from user "johnsmith" public again (password "password").
+     * The schedule's name is "Personal".
+     */
+    @Test
+    public void testScheduleMakeVisibleAgain() throws Exception {
+        Schedules.addSchedule("johnsmith", "password", "Personal");
+        
+        Schedules.scheduleSetVisible("johnsmith", "password", "Personal", true);
+
+        assertThrows(Exception.class,
+        () -> { Schedules.scheduleSetVisible("johnsmith", "password", "Personal", true); });
     }
 }
