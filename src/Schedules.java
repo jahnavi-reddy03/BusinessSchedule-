@@ -125,6 +125,44 @@ public class Schedules {
     }
 
     /**
+     * Prompts the user to input a schedule name and make it public or private depending on initial decision.
+     * 
+     * @param username The username of the user.
+     * @param password The password of the user.
+     * @param visible  If we want to make the schedule public or not.
+     */
+    public static void promptSetScheduleVisible(String username, String password, boolean visible) {
+
+        boolean completed = false;
+
+        // Loop until a schedule is successfully added or the user decides to exit.
+        while (!completed) {
+            try {
+            Scanner scan = new Scanner(System.in);
+            System.out.println("Input the name of the schedule to make " + (visible ? "public" : "private") + ".");
+            System.out.println("Input nothing to return to previous menu.");
+            String scheduleName = scan.next();
+
+            if (scheduleName.isBlank())
+                break;
+
+            if (scheduleName.isBlank()) break;
+
+            if (!validScheduleName(scheduleName)) continue;
+
+            scheduleSetVisible(username, password, scheduleName, visible);
+
+            } catch (Exception e) {
+                System.out.println("Error: " + e.getMessage());
+                continue;
+            }
+            
+            completed = true;
+            System.out.println("Sucessfully modified schedule.");
+        }
+    }
+
+    /**
      * Adds a new schedule for the specified user.
      * 
      * @param username     The username of the user.
