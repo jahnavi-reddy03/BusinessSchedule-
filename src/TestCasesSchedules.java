@@ -160,4 +160,15 @@ public class TestCasesSchedules extends TestCase {
         assertThrows(Exception.class,
         () -> { Schedules.scheduleSetVisible("johnsmith", "password", "Personal", false); });
     }
+
+    @Test
+    public void testScheduleSeeManagerSchedule() throws Exception {
+        Schedules.addSchedule("Manager1", "ManagerPass1", "Test");
+
+        try {
+            assertEquals(1, Schedules.listSchedules("Employee1", "Password1"));
+        } catch (Exception e) {
+            fail(e.getClass().getSimpleName() + " was thrown: " + e.getMessage());
+        }
+    }
 }

@@ -10,10 +10,11 @@ public class Schedules {
         boolean completed = false;
 
         while (!completed) {
-            String username = "johnsmith";
-            String password = "password";
+            String username = args[0];
+            String password = args[1];
 
-            System.out.println("Would you like to add or remove a schedule?");
+            System.out.println("Would you like to [add], [remove], [publish], [hide], or [list] schedules?");
+            System.out.println("Press enter with no input to go back.");
             Scanner scan = new Scanner(System.in);
             String response = scan.next();
 
@@ -26,8 +27,29 @@ public class Schedules {
                     promptRemoveSchedule(username, password);
                     completed = true;
                     break;
+                case "publish":
+                    promptSetScheduleVisible(username, password, true);
+                    completed = true;
+                    break;
+                case "hide":
+                    promptSetScheduleVisible(username, password, false);
+                    completed = true;
+                    break;
+                case "list":
+                    try {
+                        listSchedules(username, password);
+                    }
+                    catch (Exception e) {
+                        System.out.println("Error in list print: " + e.getMessage());
+                    }
+                    
+                    completed = true;
+                    break;
+                case "":
+                    completed = true;
+                    break;
                 default:
-                    System.out.println("Invalid response. Please enter 'add' or 'remove'.");
+                    System.out.println("Invalid response. Please enter 'add', 'remove', or nothing.");
             }
         }
     }
@@ -160,6 +182,49 @@ public class Schedules {
             completed = true;
             System.out.println("Sucessfully modified schedule.");
         }
+    }
+
+    /**
+     * Prints all schedules which is accessable by the user.
+     * 
+     * @param username The username of the user.
+     * @param password The password of the user.
+     */
+    public static int listSchedules(String username, String password) throws Exception {
+        Connection con = ConnectionUtility.getConnection();
+
+        //User ID of -1 indicate no user found.
+        int userID = ConnectionUtility.getUserID(con, username, password);
+        if (userID == -1) {
+            throw new Exception("Invalid username or password");
+        }
+
+        //Runs a function to find the name of each visible schedule plus the owner's first name, last name, and user name
+        //SQL function is contained in sql/funcions.sql
+        String query = "SELECT login.username, users.first_name, users.last_name, calendar_info.cal_name "
+                     + "FROM calendar_info INNER JOIN users ON users.user_id = calendar_info.user_id "
+                     + "INNER JOIN login ON login.user_id = calendar_info.user_id "
+                     + "WHERE calendar_info.public_access = 1 "
+                     + "OR calendar_info.user_id = ? "
+                     + "OR calendar_info.user_id IN (SELECT id_manager FROM manager_list WHERE id_employee = ?);";
+        PreparedStatement stmt = con.prepareStatement(query);
+        stmt.setInt(1, userID);
+        stmt.setInt(2, userID);
+        ResultSet rs = stmt.executeQuery();
+
+        if (!rs.next()) {
+            System.out.println("Could not find any schedules under your account or visible to you.");
+            return 0;
+        }
+
+        int rowCount = 0;
+
+        do {
+            System.out.println("Username: " + rs.getString(1) + "\t\tFirst Name: " + rs.getString(2) + "\t\tLast Name: " + rs.getString(3) + "\t\tSchedule: " + rs.getString(4) + " ");
+            rowCount++;
+        } while (rs.next());
+
+        return rowCount;
     }
 
     /**
