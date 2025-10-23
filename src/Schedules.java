@@ -2,6 +2,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.util.Scanner;
+@SuppressWarnings("resource")
 
 public class Schedules {
 
@@ -9,10 +10,11 @@ public class Schedules {
         boolean completed = false;
 
         while (!completed) {
-            String username = "johnsmith";
-            String password = "password";
+            String username = args[0];
+            String password = args[1];
 
-            System.out.println("Would you like to add or remove a schedule?");
+            System.out.println("Would you like to [add], [remove], [publish], [hide], or [list] schedules?");
+            System.out.println("Press enter with no input to go back.");
             Scanner scan = new Scanner(System.in);
             String response = scan.next();
 
@@ -25,8 +27,29 @@ public class Schedules {
                     promptRemoveSchedule(username, password);
                     completed = true;
                     break;
+                case "publish":
+                    promptSetScheduleVisible(username, password, true);
+                    completed = true;
+                    break;
+                case "hide":
+                    promptSetScheduleVisible(username, password, false);
+                    completed = true;
+                    break;
+                case "list":
+                    try {
+                        listSchedules(username, password);
+                    }
+                    catch (Exception e) {
+                        System.out.println("Error in list print: " + e.getMessage());
+                    }
+                    
+                    completed = true;
+                    break;
+                case "":
+                    completed = true;
+                    break;
                 default:
-                    System.out.println("Invalid response. Please enter 'add' or 'remove'.");
+                    System.out.println("Invalid response. Please enter 'add', 'remove', or nothing.");
             }
         }
     }
@@ -46,27 +69,31 @@ public class Schedules {
             Scanner scan = new Scanner(System.in);
             System.out.println("Input the name of the new schedule.");
             System.out.println("Your schedules must have a unique name.");
+            System.out.println("Input nothing to return to previous menu.");
             String scheduleName = scan.next();
 
-            if (scheduleName.isEmpty())
+            if (scheduleName.isBlank())
                 break;
 
-            if (scheduleName.length() > 45) {
-                System.out.println("Error: Schedule name must be 45 characters or less.");
-                continue;
-            }
+            if (scheduleName.isBlank()) break;
+
+            if (!validScheduleName(scheduleName)) continue;
 
             addSchedule(username, password, scheduleName);
 
             } catch (Exception e) {
-                if (e.getClass().getSimpleName().equals("SQLIntegrityConstraintViolationException"))
+                if (e.getClass().getSimpleName().equals("SQLIntegrityConstraintViolationException")) {
                     System.out.println("Error: A schedule with that name already exists.");
-                else
+                    continue;
+                } 
+                else {
                     System.out.println("Error: " + e.getMessage());
-            } finally {
-                completed = true;
-                System.out.println("Sucessfully added schedule.");
+                    continue;
+                }
             }
+            
+            completed = true;
+            System.out.println("Sucessfully added schedule.");
         }
     }
 
@@ -87,26 +114,117 @@ public class Schedules {
             System.out.println("Input the name of the schedule to remove. ");
             System.out.println("This will also delete all associated events. ");
             String scheduleName = scan.next();
-            scan.close();
 
-            if (scheduleName.isEmpty())
-                break;
+            if (scheduleName.isBlank()) break;
 
-            if (scheduleName.length() > 45) {
-                System.out.println("Error: Schedule name must be 45 characters or less.");
-                continue;
-            }
+            if (!validScheduleName(scheduleName)) continue;
 
             removeSchedule(username, password, scheduleName);
 
             } catch (Exception e) {
                 System.out.println("Error: " + e.getMessage());
-            } finally {
-                completed = true;
-                System.out.println("Sucessfully deleted schedule. ");
+                continue;
             }
 
+            completed = true;
+            System.out.println("Sucessfully deleted schedule. ");
+
         }
+    }
+
+    public static boolean validScheduleName(String scheduleName) {
+        if (scheduleName.length() > 45) {
+            System.out.println("Error: Schedule name must be 45 characters or less.");
+            return false;
+        }
+
+        if (!scheduleName.matches("^[a-zA-Z0-9]*$")) {
+            System.out.println("Error: Can only use alpha-numeric characters.");
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * Prompts the user to input a schedule name and make it public or private depending on initial decision.
+     * 
+     * @param username The username of the user.
+     * @param password The password of the user.
+     * @param visible  If we want to make the schedule public or not.
+     */
+    public static void promptSetScheduleVisible(String username, String password, boolean visible) {
+
+        boolean completed = false;
+
+        // Loop until a schedule is successfully added or the user decides to exit.
+        while (!completed) {
+            try {
+            Scanner scan = new Scanner(System.in);
+            System.out.println("Input the name of the schedule to make " + (visible ? "public" : "private") + ".");
+            System.out.println("Input nothing to return to previous menu.");
+            String scheduleName = scan.next();
+
+            if (scheduleName.isBlank())
+                break;
+
+            if (scheduleName.isBlank()) break;
+
+            if (!validScheduleName(scheduleName)) continue;
+
+            scheduleSetVisible(username, password, scheduleName, visible);
+
+            } catch (Exception e) {
+                System.out.println("Error: " + e.getMessage());
+                continue;
+            }
+            
+            completed = true;
+            System.out.println("Sucessfully modified schedule.");
+        }
+    }
+
+    /**
+     * Prints all schedules which is accessable by the user.
+     * 
+     * @param username The username of the user.
+     * @param password The password of the user.
+     */
+    public static int listSchedules(String username, String password) throws Exception {
+        Connection con = ConnectionUtility.getConnection();
+
+        //User ID of -1 indicate no user found.
+        int userID = ConnectionUtility.getUserID(con, username, password);
+        if (userID == -1) {
+            throw new Exception("Invalid username or password");
+        }
+
+        //Runs a function to find the name of each visible schedule plus the owner's first name, last name, and user name
+        //SQL function is contained in sql/funcions.sql
+        String query = "SELECT login.username, users.first_name, users.last_name, calendar_info.cal_name "
+                     + "FROM calendar_info INNER JOIN users ON users.user_id = calendar_info.user_id "
+                     + "INNER JOIN login ON login.user_id = calendar_info.user_id "
+                     + "WHERE calendar_info.public_access = 1 "
+                     + "OR calendar_info.user_id = ? "
+                     + "OR calendar_info.user_id IN (SELECT id_manager FROM manager_list WHERE id_employee = ?);";
+        PreparedStatement stmt = con.prepareStatement(query);
+        stmt.setInt(1, userID);
+        stmt.setInt(2, userID);
+        ResultSet rs = stmt.executeQuery();
+
+        if (!rs.next()) {
+            System.out.println("Could not find any schedules under your account or visible to you.");
+            return 0;
+        }
+
+        int rowCount = 0;
+
+        do {
+            System.out.println("Username: " + rs.getString(1) + "\t\tFirst Name: " + rs.getString(2) + "\t\tLast Name: " + rs.getString(3) + "\t\tSchedule: " + rs.getString(4) + " ");
+            rowCount++;
+        } while (rs.next());
+
+        return rowCount;
     }
 
     /**
@@ -120,6 +238,7 @@ public class Schedules {
     public static void addSchedule(String username, String password, String scheduleName) throws Exception {
         Connection con = ConnectionUtility.getConnection();
 
+        //User ID of -1 indicate no user found.
         int userID = ConnectionUtility.getUserID(con, username, password);
         if (userID == -1) {
             throw new Exception("Invalid username or password");
@@ -144,6 +263,7 @@ public class Schedules {
     public static void removeSchedule(String username, String password, String scheduleName) throws Exception {
         Connection con = ConnectionUtility.getConnection();
 
+        //User ID of -1 indicate no user found.
         int userID = ConnectionUtility.getUserID(con, username, password);
         if (userID == -1) {
             throw new Exception("Invalid username or password");
@@ -159,5 +279,42 @@ public class Schedules {
         //If we do not get any row in return, or that row contains 0 (no output), then throw an exception.
         if (!rs.next() || rs.getInt(1) == 0)
             throw new Exception("Schedule not found");
+    }
+
+    public static void scheduleSetVisible(String username, String password, String scheduleName, boolean visible) throws Exception {
+        Connection con = ConnectionUtility.getConnection();
+        int visibleValue = visible ? 1 : 0;
+
+        //User ID of -1 indicate no user found.
+        int userID = ConnectionUtility.getUserID(con, username, password);
+        if (userID == -1) {
+            throw new Exception("Invalid username or password");
+        }
+
+        //Check if the calendar is already public
+        PreparedStatement stmt = con.prepareStatement("SELECT * FROM calendar_info WHERE public_access = ? AND user_id = ? AND cal_name = ?;");
+        stmt.setInt(1, visibleValue);
+        stmt.setInt(2, userID);
+        stmt.setString(3, scheduleName);
+        ResultSet rs = stmt.executeQuery();
+        if (rs.next())
+        {
+            if (visible)
+                throw new Exception("Schedule " + scheduleName + " is already public");
+            else
+                throw new Exception("Schedule " + scheduleName + " is already hidden");
+        }
+            
+
+        //Get the row that matches the user's id and selected schedule name, and set the public access value to 1.
+        PreparedStatement stmt1 = con.prepareStatement("UPDATE calendar_info SET public_access = ? WHERE user_id = ? AND cal_name = ?;");
+        stmt1.setInt(1, visibleValue);
+        stmt1.setInt(2, userID);
+        stmt1.setString(3, scheduleName);
+        int result = stmt1.executeUpdate();
+
+        //If we have a result set value
+        if (result == 0)
+            throw new Exception("Schedule " + scheduleName + " not found");
     }
 }

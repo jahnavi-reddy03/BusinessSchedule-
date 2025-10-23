@@ -137,8 +137,10 @@ public class login {
             
 
 	            ResultSet rs = statement.executeQuery();
-                rs.next();
-                int id = rs.getInt(1);
+                int id = 0;
+                if (rs.next()) {
+                    id = rs.getInt(1);
+                }
                 con.close();
                 return id + 1;
             }catch(Exception e){
