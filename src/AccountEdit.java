@@ -2,7 +2,6 @@ import java.util.Scanner;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
-import java.sql.SQLException;
 import java.lang.Character;
 
 
@@ -49,7 +48,7 @@ public class AccountEdit {
         //    or failure to find password of account with id equal to id parameter
         //    or STOP command inputted
         do{
-            System.out.print("Please put your new username here: ");
+            System.out.print("\nPlease put your new username here: ");
             uname = scan.next();
             if(uname.equals("STOP") == false)
             {
@@ -151,7 +150,7 @@ public class AccountEdit {
         //    or failure to find username of account with id equal to id parameter
         //    or STOP command inputted
         do{
-            System.out.print("Please put your new password here: ");
+            System.out.print("\nPlease put your new password here: ");
             pword = scan.next();
             if(pword.equals("STOP") == false)
             {
@@ -236,7 +235,7 @@ public class AccountEdit {
         String fn = "";
         do
         {
-            System.out.print("Please type new first name here: ");
+            System.out.print("\nPlease type new first name here: ");
             fn = scan.next();
             if(fn.length() < 10)
             {
@@ -265,18 +264,21 @@ public class AccountEdit {
                     {
                         //ONLY_LETTER_CHARACTERS_FAIL
                         System.out.println("\nERROR: First Name must be only letter characters\n");
+                        System.out.println("\nIf you want to stop attempting to change your first name, type STOP\n");
                     }
                 }
                 else
                 {
                     //NAME_MIN_CHARACTER_LIMIT_FAIL
                      System.out.println("\nERROR: First Name must be at minimum 2 letters long\n");
+                     System.out.println("\nIf you want to stop attempting to change your first name, type STOP\n");
                 }
             }
             else
             {
                 //NAME_MAX_CHARACTER_LIMIT_FAIL
                 System.out.println("\nERROR: First Name must be at most 10 characters\n");
+                System.out.println("\nIf you want to stop attempting to change your first name, type STOP\n");
             }
         }while(fn.equals("STOP") == false);
         return STOP;
@@ -296,7 +298,7 @@ public class AccountEdit {
         String ln = "";
         do
         {
-            System.out.print("Please type new last name here: ");
+            System.out.print("\nPlease type new last name here: ");
             ln = scan.next();
             if(ln.length() < 10)
             {
@@ -325,18 +327,21 @@ public class AccountEdit {
                     {
                         //ONLY_LETTER_CHARACTERS_FAIL
                         System.out.println("\nERROR: Last Name must be only letter characters\n");
+                        System.out.println("\nIf you want to stop attempting to change your last name, type STOP\n");
                     }
                 }
                 else
                 {
                     //NAME_MIN_CHARACTER_LIMIT_FAIL
                      System.out.println("\nERROR: Last Name must be at minimum 2 letters long\n");
+                     System.out.println("\nIf you want to stop attempting to change your last name, type STOP\n");
                 }
             }
             else
             {
                 //NAME_MAX_CHARACTER_LIMIT_FAIL
                 System.out.println("\nERROR: Last Name must be at most 10 characters\n");
+                System.out.println("\nIf you want to stop attempting to change your last name, type STOP\n");
             }
         }while(ln.equals("STOP") == false);
         return STOP;
@@ -366,5 +371,52 @@ public class AccountEdit {
             }
         }
         return true;
+    }
+
+    public static short newTimeZone(int id)
+    {
+        int new_time_zone = 0;
+        do
+        {
+            System.out.print("\n***NOTE that the number can be negative or positive\nPlease put in your new timezone as a whole number relative to UTC where UTC is 0***\n" +
+            "Please put in your new timezone as a whole number relative to UTC where UTC is 0 here: ");
+            new_time_zone = scan.nextInt();
+            try
+            {
+                if(new_time_zone >= -12)
+                {
+                    if(new_time_zone <= 14)
+                    {
+                        
+                        try{
+                            String updateTimeZone = "UPDATE users SET time_zone = (?) WHERE user_id = (?)";
+                            PreparedStatement statement = con.prepareStatement(updateTimeZone);
+                            statement.setInt(1,new_time_zone);
+                            statement.setInt(2,id);
+                            statement.executeUpdate();
+                            return SUCCESS;
+                        }catch(Exception e){
+                            System.out.println("conectivity error" + e.getMessage());
+                            e.printStackTrace();
+                            return ACCESS_FAIL;
+                        }
+                    }
+                    else
+                    {
+                        //NEW_TIME_ZONE_VALUE_OUT_OF_UPPER_BOUNDS
+                        System.out.println("\nERROR: Time zones only go as high as 14\n");
+                        System.out.println("\nIf you wish to stop, input nothing (as in an empty input and not the word enter) when asked for new time zone\n");
+                    }
+                }
+                else
+                {
+                    //NEW_TIME_ZONE_VALUE_OUT_OF_LOWER_BOUNDS
+                    System.out.println("\nERROR: Time zones only go as low as -12\n");
+                    System.out.println("\nIf you wish to stop, input nothing (as in an empty input and not the word enter) when asked for new time zone\n");
+                }
+            }catch(Exception e){
+                return STOP;
+            }
+        }while(true);
     }
 }
