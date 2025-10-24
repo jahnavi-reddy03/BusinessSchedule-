@@ -18,7 +18,7 @@ public class Schedules {
             Scanner scan = new Scanner(System.in);
             String response = scan.next();
 
-            switch (response.toLowerCase()) {
+            switch (response.toLowerCase().replaceAll("[^a-zA-Z0-9]", "")) {
                 case "add":
                     promptAddSchedule(username, password);
                     completed = true;
