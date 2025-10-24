@@ -4,7 +4,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.lang.Character;
-import java.io.*;
+
 
 public class AccountEdit {
     // Database connection details
@@ -49,83 +49,85 @@ public class AccountEdit {
         //    or failure to find password of account with id equal to id parameter
         //    or STOP command inputted
         do{
-        System.out.print("Please put your new username here: ");
-        uname = scan.next();
-
-        if(uname.length() < 5)
-        {
-            //USERNAME_MIN_CHARACTER_LIMIT_FAIL
-            System.out.println("\nERROR: your username needs to be atleast 5 characters long\n");
-            System.out.println("\nIf you want to stop attempting to change your username, type STOP\n");
-        }
-        else
-        {
-            if(uname.length() > 10)
+            System.out.print("Please put your new username here: ");
+            uname = scan.next();
+            if(uname.equals("STOP") == false)
             {
-                //USERNAME_MAX_CHARACTER_LIMIT_FAIL
-                System.out.println("\nERROR: your username needs to be at most 10 characters long\n");
-                System.out.println("\nIf you want to stop attempting to change your username, type STOP\n");
-            }
-            else
-            {
-                try
+                if(uname.length() < 5)
                 {
-                    String yourPword = "SELECT pword FROM login WHERE user_id = (?);";
-                    PreparedStatement statement = con.prepareStatement(yourPword);
-                    statement.setInt(1,id);
-                    ResultSet rs = statement.executeQuery();
-                    rs.next();
-                    if(uname.equals(rs.getString(1)))
+                    //USERNAME_MIN_CHARACTER_LIMIT_FAIL
+                    System.out.println("\nERROR: your username needs to be atleast 5 characters long\n");
+                    System.out.println("\nIf you want to stop attempting to change your username, type STOP\n");
+                }
+                else
+                {
+                    if(uname.length() > 10)
                     {
-                        //USERNAME_IS_PASSWORD_FAIL
-                        System.out.println("\nERROR: your new username cannot be also be your current password\n");
+                        //USERNAME_MAX_CHARACTER_LIMIT_FAIL
+                        System.out.println("\nERROR: your username needs to be at most 10 characters long\n");
                         System.out.println("\nIf you want to stop attempting to change your username, type STOP\n");
-
                     }
                     else
                     {
-                    
                         try
                         {
-                            String usernames = "SELECT uname FROM login;";
-                            statement = con.prepareStatement(usernames);
-                            rs = statement.executeQuery();
-                            while(rs.next())
+                            String yourPword = "SELECT pword FROM login WHERE user_id = (?);";
+                            PreparedStatement statement = con.prepareStatement(yourPword);
+                            statement.setInt(1,id);
+                            ResultSet rs = statement.executeQuery();
+                            rs.next();
+                            if(uname.equals(rs.getString(1)))
                             {
-                                //the reason why there is no difference between a username uniqueness failure and a password
-                                //uniqueness failure is to not accidentally reveal any passwords of other accounts
-                                if(rs.getString("username").equals(uname))
+                            //USERNAME_IS_PASSWORD_FAIL
+                                System.out.println("\nERROR: your new username cannot be also be your current password\n");
+                                System.out.println("\nIf you want to stop attempting to change your username, type STOP\n");
+
+                            }
+                            else
+                            {
+                    
+                                try
                                 {
-                                    System.out.println("\nERROR: your username is too predicatable\n");
-                                    return UNIQUENESS_CHECK_FAIL;
+                                    String usernames = "SELECT uname FROM login;";
+                                    statement = con.prepareStatement(usernames);
+                                    rs = statement.executeQuery();
+                                    while(rs.next())
+                                    {
+                                        //the reason why there is no difference between a username uniqueness failure and a password
+                                        //uniqueness failure is to not accidentally reveal any passwords of other accounts
+                                        if(rs.getString("username").equals(uname))
+                                        {
+                                            System.out.println("\nERROR: your username is too predicatable\n");
+                                            return UNIQUENESS_CHECK_FAIL;
+                                        }
+                                    }
+                                    String updateUsername = "UPDATE login SET username = (?) WHERE user_id = (?);";
+                                    statement = con.prepareStatement(updateUsername);
+                                    statement.setString(1,uname);
+                                    statement.setInt(2,id);
+                                    statement.executeUpdate();
+                                    return SUCCESS;
+                                }catch(Exception e){
+                                    System.out.println("conectivity error" + e.getMessage());
+                                    e.printStackTrace();
+                                    return ACCESS_FAIL;
                                 }
                             }
-                            String updateUsername = "UPDATE login SET username = (?) WHERE user_id = (?);";
-                            statement = con.prepareStatement(updateUsername);
-                            statement.setString(1,uname);
-                            statement.setInt(2,id);
-                            statement.executeUpdate();
-                            return SUCCESS;
                         }catch(Exception e){
-                            System.out.println("conectivity error" + e.getMessage());
+                            if(e instanceof NullPointerException)
+                            {
+                                System.out.println("unable to find password" + e.getMessage());
+                            }
+                            else
+                            {
+                                System.out.println("conectivity error" + e.getMessage());
+                            }
                             e.printStackTrace();
                             return ACCESS_FAIL;
                         }
                     }
-                }catch(Exception e){
-                    if(e instanceof NullPointerException)
-                    {
-                        System.out.println("unable to find password" + e.getMessage());
-                    }
-                    else
-                    {
-                        System.out.println("conectivity error" + e.getMessage());
-                    }
-                    e.printStackTrace();
-                    return ACCESS_FAIL;
                 }
             }
-        }
         }while(uname.equals("STOP") == false);
         return STOP;
     }
@@ -149,72 +151,220 @@ public class AccountEdit {
         //    or failure to find username of account with id equal to id parameter
         //    or STOP command inputted
         do{
-        System.out.print("Please put your new password here: ");
-        pword = scan.next();
-
-        if(pword.length() < 8)
-        {
-            //PASSWORD_MIN_CHARACTER_LIMIT_FAIL
-            System.out.println("\nERROR: your password needs to be atleast 8 characters long\n");
-            System.out.println("\nIf you want to stop attempting to change your password, type STOP\n");
-        }
-        else
-        {
-            if(pword.length() > 32)
+            System.out.print("Please put your new password here: ");
+            pword = scan.next();
+            if(pword.equals("STOP") == false)
             {
-                //PASSWORD_MAX_CHARACTER_LIMIT_FAIL
-                System.out.println("\nERROR: your password needs to be at most 32 characters long\n");
-                System.out.println("\nIf you want to stop attempting to change your password, type STOP\n");
-            }
-            else
-            {
-                try
+                if(pword.length() < 8)
                 {
-                    String yourPassword = "SELECT pword FROM login WHERE user_id = (?);";
-                    PreparedStatement statement = con.prepareStatement(yourPassword);
-                    statement.setInt(1,id);
-                    ResultSet rs = statement.executeQuery();
-                    rs.next();
-                    if(pword.equals(rs.getString(1)))
+                    //PASSWORD_MIN_CHARACTER_LIMIT_FAIL
+                    System.out.println("\nERROR: your password needs to be atleast 8 characters long\n");
+                    System.out.println("\nIf you want to stop attempting to change your password, type STOP\n");
+                }
+                else
+                {
+                    if(pword.length() > 32)
                     {
-                        //USERNAME_IS_PASSWORD_FAIL
-                        System.out.println("\nERROR: your new password cannot be also be your current username\n");
+                        //PASSWORD_MAX_CHARACTER_LIMIT_FAIL
+                        System.out.println("\nERROR: your password needs to be at most 32 characters long\n");
                         System.out.println("\nIf you want to stop attempting to change your password, type STOP\n");
-
                     }
                     else
                     {
                     
                         try
                         {
-                            
-                            String updatePassword = "UPDATE login SET pword = (?) WHERE user_id = (?);";
-                            statement = con.prepareStatement(updatePassword);
-                            statement.setString(1,pword);
-                            statement.setInt(2,id);
-                            statement.executeUpdate();
-                            return SUCCESS;
+                            String yourPassword = "SELECT pword FROM login WHERE user_id = (?);";
+                            PreparedStatement statement = con.prepareStatement(yourPassword);
+                            statement.setInt(1,id);
+                            ResultSet rs = statement.executeQuery();
+                            rs.next();
+                            if(pword.equals(rs.getString(1)))
+                            {
+                                //USERNAME_IS_PASSWORD_FAIL
+                                System.out.println("\nERROR: your new password cannot be also be your current username\n");
+                                System.out.println("\nIf you want to stop attempting to change your password, type STOP\n");
+
+                            }
+                            else
+                            {
+                    
+                                try
+                                {
+                                    String updatePassword = "UPDATE login SET pword = (?) WHERE user_id = (?);";
+                                    statement = con.prepareStatement(updatePassword);
+                                    statement.setString(1,pword);
+                                    statement.setInt(2,id);
+                                    statement.executeUpdate();
+                                    return SUCCESS;
+
+                                }catch(Exception e){
+                                    System.out.println("conectivity error" + e.getMessage());
+                                    e.printStackTrace();
+                                    return ACCESS_FAIL;
+                                }
+                            }
                         }catch(Exception e){
-                            System.out.println("conectivity error" + e.getMessage());
+                            if(e instanceof NullPointerException)
+                            {
+                                System.out.println("unable to find username" + e.getMessage());
+                            }
+                            else
+                            {
+                                System.out.println("conectivity error" + e.getMessage());
+                            }
                             e.printStackTrace();
                             return ACCESS_FAIL;
                         }
                     }
-                }catch(Exception e){
-                    if(e instanceof NullPointerException)
+                }
+            }
+        }while(pword.equals("STOP") == false);
+        return STOP;
+    }
+
+    /*
+     * newFirstName will change the first name of the account with the id value based on id param
+     * @Param id, integer that represents the account whose password is to be updated
+     * @Return short that represents an outcome:
+     *         SUCCESS (0): new first name was accepted and update has occurred
+     *         STOP (-10): user has decided to cancel the updating of their first name
+     *         ACCESS_FAIL (-11): failure to connect to database
+     */
+    public static short newFirstName(int id)
+    {
+        String fn = "";
+        do
+        {
+            System.out.print("Please type new first name here: ");
+            fn = scan.next();
+            if(fn.length() < 10)
+            {
+                if(fn.length() > 1)
+                {
+                    if(isalpha(fn))
                     {
-                        System.out.println("unable to find username" + e.getMessage());
+                        if(fn.equals("STOP") == false)
+                        {
+                           try
+                            {
+                                String updateFirstName = "UPDATE users SET first_name = (?) WHERE user_id = (?)";
+                                PreparedStatement statement = con.prepareStatement(updateFirstName);
+                                statement.setString(1,fn);
+                                statement.setInt(2,id);
+                                statement.executeUpdate();
+                                return SUCCESS;
+                            }catch(Exception e){
+                                System.out.println("conectivity error" + e.getMessage());
+                                e.printStackTrace();
+                                return ACCESS_FAIL;
+                            } 
+                        }
                     }
                     else
                     {
-                        System.out.println("conectivity error" + e.getMessage());
+                        //ONLY_LETTER_CHARACTERS_FAIL
+                        System.out.println("\nERROR: First Name must be only letter characters\n");
                     }
-                    e.printStackTrace();
-                    return ACCESS_FAIL;
+                }
+                else
+                {
+                    //NAME_MIN_CHARACTER_LIMIT_FAIL
+                     System.out.println("\nERROR: First Name must be at minimum 2 letters long\n");
                 }
             }
-        }
-        }while(pword.equals("STOP") == false);
+            else
+            {
+                //NAME_MAX_CHARACTER_LIMIT_FAIL
+                System.out.println("\nERROR: First Name must be at most 10 characters\n");
+            }
+        }while(fn.equals("STOP") == false);
         return STOP;
+    }
+
+
+    /*
+     * newLastName will change the last name of the account with the id value based on id param
+     * @Param id, integer that represents the account whose password is to be updated
+     * @Return short that represents an outcome:
+     *         SUCCESS (0): new last name was accepted and update has occurred
+     *         STOP (-10): user has decided to cancel the updating of their last name
+     *         ACCESS_FAIL (-11): failure to connect to database
+     */
+    public static short newLastName(int id)
+    {
+        String ln = "";
+        do
+        {
+            System.out.print("Please type new last name here: ");
+            ln = scan.next();
+            if(ln.length() < 10)
+            {
+                if(ln.length() > 1)
+                {
+                    if(isalpha(ln))
+                    {
+                        if(ln.equals("STOP") == false)
+                        {
+                           try
+                            {
+                                String updateFirstName = "UPDATE users SET first_name = (?) WHERE user_id = (?)";
+                                PreparedStatement statement = con.prepareStatement(updateFirstName);
+                                statement.setString(1,ln);
+                                statement.setInt(2,id);
+                                statement.executeUpdate();
+                                return SUCCESS;
+                            }catch(Exception e){
+                                System.out.println("conectivity error" + e.getMessage());
+                                e.printStackTrace();
+                                return ACCESS_FAIL;
+                            } 
+                        }
+                    }
+                    else
+                    {
+                        //ONLY_LETTER_CHARACTERS_FAIL
+                        System.out.println("\nERROR: Last Name must be only letter characters\n");
+                    }
+                }
+                else
+                {
+                    //NAME_MIN_CHARACTER_LIMIT_FAIL
+                     System.out.println("\nERROR: Last Name must be at minimum 2 letters long\n");
+                }
+            }
+            else
+            {
+                //NAME_MAX_CHARACTER_LIMIT_FAIL
+                System.out.println("\nERROR: Last Name must be at most 10 characters\n");
+            }
+        }while(ln.equals("STOP") == false);
+        return STOP;
+    }
+
+    /*
+     * is alpha checks a string input if it is only made up of letter characters
+     * @param word is a String that will be checked for any characters that are not letters
+     * @return true if all characters are letters
+     *         or false if a character in word is found to not be a letter
+     *         or false if the string has a character size of 0
+     */
+    public static boolean isalpha(String word)
+    {
+
+        //loop checks every character in word
+        //if any character is not a letter the loop ends and returns false
+        //if all characters are confirmed to be letters, the loop ends and returns true
+        if(word.length() == 0)
+        {
+            return false;
+        }
+        for(int x = 0; x < word.length(); x++){
+            if(Character.isLetter(word.charAt(x)) == false)
+            {
+                return false;
+            }
+        }
+        return true;
     }
 }
