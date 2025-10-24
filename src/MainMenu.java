@@ -24,7 +24,7 @@ public class MainMenu {
             System.out.println("account");
             System.out.println("quit");
             Scanner scan = new Scanner(System.in);
-            String response = scan.next();
+            String response = scan.nextLine();
 
             int result = checkCommand(response, username, password, userID);
 
@@ -62,7 +62,8 @@ public class MainMenu {
     }
 
     public static int checkCommand(String command, String username, String password, int userID) {
-        switch (command.toLowerCase().replaceAll("[^a-zA-Z0-9]", "")) {
+        String reponse = command.toLowerCase().replaceAll("[^a-zA-Z0-9 ]", "");
+        switch (reponse) {
             case "schedules": case "schedule":
             Schedules.main(new String[] {username, password});
             return 1;
@@ -91,9 +92,9 @@ public class MainMenu {
             System.out.println("Change Password");
             System.out.println("Press enter with no input to go back.");
             Scanner scan = new Scanner(System.in);
-            String response = scan.next();
+            String response = scan.nextLine().toLowerCase().replaceAll("[^a-zA-Z0-9] ", "");
 
-            switch (response.toLowerCase().replaceAll("[^a-zA-Z0-9]", "")) {
+            switch (response) {
                 case "change username":
                 case "edit username":
                 case "modify username":
@@ -110,7 +111,7 @@ public class MainMenu {
                     completed = true;
                     break;
                 default:
-                    System.out.println("Invalid response. Please enter 'change username', 'edit username', or nothing.");
+                    System.out.println("Invalid response " + response + ". Please enter 'change username', 'edit username', or nothing.");
             }
         }
     }
