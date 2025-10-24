@@ -25,15 +25,15 @@ public class TestCasesMainMenu extends TestCase {
 
     @Test
     public void testMainMenuWrongCommand() throws Exception {
-        assertEquals(MainMenu.checkCommand("NotReal", username, password), -1);
+        assertEquals(MainMenu.checkCommand("NotReal", username, password, 0), -1);
     }
     @Test
     public void testMainMenuExit() throws Exception {
-        assertEquals(MainMenu.checkCommand("quit", username, password), 0);
-        assertEquals(MainMenu.checkCommand("exit", username, password), 0);
+        assertEquals(MainMenu.checkCommand("quit", username, password, 0), 0);
+        assertEquals(MainMenu.checkCommand("exit", username, password, 0), 0);
     }
     @Test
     public void testMainMenuSchedules() throws Exception {
-        assertEquals(MainMenu.checkCommand("Schedules", username, password), 1);
+        assertEquals(MainMenu.checkCommand("Schedules", username, password, 0), 1);
     }
 }
