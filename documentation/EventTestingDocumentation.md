@@ -20,10 +20,7 @@ This document provides documentation for the Calendar Event Management System im
 
 From the base directory `/BuisnessSchedule`, execute:
 
-```powershell
-Get-Content "sql\event_management_schema.sql" | mysql -h 45.45.237.140 -P 3306 -u csc678team -pcsc678
-```
-
+'''Get-Content "sql\event_management_schema.sql" | mysql -h 45.45.237.140 -P 3306 -u csc678team -pcsc678'''
 ### 1.3 Schema Components
 
 The `event_management_schema.sql` includes:
