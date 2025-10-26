@@ -426,10 +426,15 @@ public class AccountEdit {
         int your_role = getRole(id);
         if(your_role != 3)
         {
-            if(your_role == ACCOUNT_DOSE_NOT_EXIST_CURRENTLY)
+            if(your_role == ACCOUNT_DOSE_NOT_EXIST_CURRENTLY || your_role == ACCESS_FAIL)
             {
                 System.out.println("\nERROR: the database dose not recognize your account existing\n");
                 return ACCOUNT_DOSE_NOT_EXIST_CURRENTLY;
+            }
+            if(your_role == ACCESS_FAIL)
+            {
+                System.out.println("\nERROR: failure to connect to database\n");
+                return ACCESS_FAIL;
             }
             System.out.println("\nERROR: your account role dose not include usage of this tool\n");
             return ACCESS_DENIED_TO_YOUR_ROLE;
@@ -438,14 +443,19 @@ public class AccountEdit {
         {
             System.out.print("Please input the id of the account you wish to change the role of:");
             int other_account = scan.nextInt();
-            if(other_account == id || other_account == ACCOUNT_DOSE_NOT_EXIST_CURRENTLY)
+            if(other_account == id || other_account == ACCOUNT_DOSE_NOT_EXIST_CURRENTLY || other_account == ACCESS_FAIL)
             {
                 if(other_account == ACCOUNT_DOSE_NOT_EXIST_CURRENTLY)
                 {
                     System.out.println("\nERROR: the account you wish to change the role of dose not exist\n");
                     return ACCOUNT_DOSE_NOT_EXIST_CURRENTLY;
                 }
-                System.out.println("\nERROR: your attempt at self provilege elevation is noted\n");
+                if(other_account == ACCESS_FAIL)
+                {
+                    System.out.println("\nERROR: failure to connect to database\n");
+                    return ACCESS_FAIL;
+                }
+                System.out.println("\nERROR: your attempt at self privilege elevation is noted\n");
                 return ATTEMPTED_SELF_PRIVILEGE_ELEVATION;
             }
             else
@@ -516,8 +526,6 @@ public class AccountEdit {
                 return role;
             }
         }catch(Exception e){
-            System.out.println("conectivity error" + e.getMessage());
-            e.printStackTrace();
             return ACCESS_FAIL;
         }
         return ACCOUNT_DOSE_NOT_EXIST_CURRENTLY;
