@@ -10,6 +10,7 @@ USE csc678;
 -- Role mapping: 0=User, 1=Employee, 2=Admin, 3=Manager
 INSERT INTO users (user_id, user_role, first_name, last_name) VALUES
   (4,   0, 'Any',        'User4'),
+  (5,   0, 'john',        'smith'),
   (101, 1, 'Emp',        'Loyee1'),
   (102, 1, 'Emp',        'Loyee2'),
   (103, 1, 'Emp',        'Loyee3'),
@@ -20,6 +21,7 @@ ON DUPLICATE KEY UPDATE user_role=VALUES(user_role), first_name=VALUES(first_nam
 -- Login (user_id INT PK, username UNIQUE, pword VARCHAR(32))
 INSERT INTO login (user_id, username, pword) VALUES
   (4,   'AnyUser4',      'Password4'),
+  (5,   'johnsmith',      'password'),
   (101, 'Employee1',     'Password1'),
   (102, 'Employee2',     'Password2'),
   (103, 'Employee3',     'Password3'),
