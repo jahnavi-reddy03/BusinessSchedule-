@@ -419,4 +419,107 @@ public class AccountEdit {
             }
         }while(true);
     }
+
+
+    public short Administrator_Role_Change_Tool(int id)
+    {
+        int your_role = getRole(id);
+        if(your_role != 3)
+        {
+            if(your_role == ACCOUNT_DOSE_NOT_EXIST_CURRENTLY)
+            {
+                System.out.println("\nERROR: the database dose not recognize your account existing\n");
+                return ACCOUNT_DOSE_NOT_EXIST_CURRENTLY;
+            }
+            System.out.println("\nERROR: your account role dose not include usage of this tool\n");
+            return ACCESS_DENIED_TO_YOUR_ROLE;
+        }
+        else
+        {
+            System.out.print("Please input the id of the account you wish to change the role of:");
+            int other_account = scan.nextInt();
+            if(other_account == id || other_account == ACCOUNT_DOSE_NOT_EXIST_CURRENTLY)
+            {
+                if(other_account == ACCOUNT_DOSE_NOT_EXIST_CURRENTLY)
+                {
+                    System.out.println("\nERROR: the account you wish to change the role of dose not exist\n");
+                    return ACCOUNT_DOSE_NOT_EXIST_CURRENTLY;
+                }
+                System.out.println("\nERROR: your attempt at self provilege elevation is noted\n");
+                return ATTEMPTED_SELF_PRIVILEGE_ELEVATION;
+            }
+            else
+            {
+                int current_other_account_role = getRole(other_account);
+                if(current_other_account_role == 3)
+                {
+                    System.out.println("\nERROR: you cannot promote or demote a fellow administrator account\n");
+                    return ROLE_CHANGE_ATTEMPT_ON_ANOTHER_ADMINISTRATOR_ACCOUNT;
+                }
+                else
+                {
+                    System.out.print("\nPlease put in new role for the account you chose:");
+                    int new_role = scan.nextInt();
+                    if(new_role < 0)
+                    {
+                        System.out.println("\nERROR: your choice in new role value is below 0\n");
+                        return INVALID_ROLE_VALUE_LOWER;
+                    }
+                    else
+                    {
+                        if(new_role > 3)
+                        {
+                            System.out.println("\nERROR: your choice in new role value is above the max value as of now (3)\n");
+                            return INVALID_ROLE_VALUE_UPPER;
+                        }
+                        else
+                        {
+                            if(new_role == 3)
+                            {
+                                System.out.println("\nERROR: you cannot elevate anyone to administrator role\n");
+                                return ATTEMPT_TO_MAKE_ANOTHER_ACCOUNT_ADMINISTRATOR;
+                            }
+                            else
+                            {
+                                try
+                                {
+                                    String updateRole = "UPDATE users SET user_role = (?) WHERE user_id = (?)";
+                                    PreparedStatement statement = con.prepareStatement(updateRole);
+                                    statement.setInt(1,new_role);
+                                    statement.setInt(2,other_account);
+                                    statement.executeUpdate();
+                                    return SUCCESS;
+                                }catch(Exception e){
+                                    System.out.println("conectivity error" + e.getMessage());
+                                    e.printStackTrace();
+                                    return ACCESS_FAIL;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    public int getRole(int id)
+    {
+        try
+        {
+            String role_check = "SELECT user_role FROM users WHERE user_id = (?)";
+            PreparedStatement statement = con.prepareStatement(role_check);
+            statement.setInt(1,id);
+            ResultSet rs = statement.executeQuery();
+            int role = 0;
+            if (rs.next()) {
+                role = rs.getInt(1);
+                return role;
+            }
+        }catch(Exception e){
+            System.out.println("conectivity error" + e.getMessage());
+            e.printStackTrace();
+            return ACCESS_FAIL;
+        }
+        return ACCOUNT_DOSE_NOT_EXIST_CURRENTLY;
+    }
 }
