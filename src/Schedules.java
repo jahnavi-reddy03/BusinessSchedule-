@@ -16,9 +16,9 @@ public class Schedules {
             System.out.println("Would you like to [add], [remove], [publish], [hide], or [list] schedules?");
             System.out.println("Press enter with no input to go back.");
             Scanner scan = new Scanner(System.in);
-            String response = scan.next();
+            String response = scan.nextLine();
 
-            switch (response.toLowerCase()) {
+            switch (response.toLowerCase().replaceAll("[^a-zA-Z0-9 ]", "")) {
                 case "add":
                     promptAddSchedule(username, password);
                     completed = true;
@@ -70,7 +70,7 @@ public class Schedules {
             System.out.println("Input the name of the new schedule.");
             System.out.println("Your schedules must have a unique name.");
             System.out.println("Input nothing to return to previous menu.");
-            String scheduleName = scan.next();
+            String scheduleName = scan.nextLine();
 
             if (scheduleName.isBlank())
                 break;
@@ -113,7 +113,7 @@ public class Schedules {
             Scanner scan = new Scanner(System.in);
             System.out.println("Input the name of the schedule to remove. ");
             System.out.println("This will also delete all associated events. ");
-            String scheduleName = scan.next();
+            String scheduleName = scan.nextLine();
 
             if (scheduleName.isBlank()) break;
 
@@ -163,7 +163,7 @@ public class Schedules {
             Scanner scan = new Scanner(System.in);
             System.out.println("Input the name of the schedule to make " + (visible ? "public" : "private") + ".");
             System.out.println("Input nothing to return to previous menu.");
-            String scheduleName = scan.next();
+            String scheduleName = scan.nextLine();
 
             if (scheduleName.isBlank())
                 break;
