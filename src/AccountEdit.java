@@ -389,7 +389,7 @@ public class AccountEdit {
                     {
                         
                         try{
-                            String updateTimeZone = "UPDATE users SET time_zone = (?) WHERE user_id = (?)";
+                            String updateTimeZone = "UPDATE users SET timezone = (?) WHERE user_id = (?)";
                             PreparedStatement statement = con.prepareStatement(updateTimeZone);
                             statement.setInt(1,new_time_zone);
                             statement.setInt(2,id);
