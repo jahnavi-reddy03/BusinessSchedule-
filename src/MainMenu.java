@@ -69,7 +69,7 @@ public class MainMenu {
             return 1;
 
             case "events": case "event":
-
+            promptEventEdit(userID);
             return 2;
 
             case "account":
@@ -112,6 +112,33 @@ public class MainMenu {
                     break;
                 default:
                     System.out.println("Invalid response " + response + ". Please enter 'change username', 'edit username', or nothing.");
+            }
+        }
+    }
+
+    public static void promptEventEdit(int userID) {
+        boolean completed = false;
+
+        while (!completed) {
+            System.out.println("Would you like to do with your events?");
+            System.out.println("create");
+            System.out.println("edit");
+            System.out.println("delete");
+            System.out.println("list");
+            System.out.println("Press enter with no input to go back.");
+            Scanner scan = new Scanner(System.in);
+            String response = scan.nextLine().toLowerCase().replaceAll("[^a-zA-Z0-9] ", "");
+
+            switch (response) {
+                case "create":
+                case "edit":
+                case "delete":
+                case "list":
+                case "":
+                    completed = true;
+                    break;
+                default:
+                    System.out.println("Invalid response " + response + ". Please enter 'create', 'edit', 'delete', 'list', or nothing.");
             }
         }
     }
