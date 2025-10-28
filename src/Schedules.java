@@ -22,7 +22,7 @@ public class Schedules {
             Scanner scan = new Scanner(System.in);
             String response = scan.nextLine();
 
-            //Regex to convert text to only alpha-numeric with spaces
+            //Regex to convert text to only alpha-numeric including spaces
             switch (response.toLowerCase().replaceAll("[^a-zA-Z0-9 ]", "")) {
                 case "add":
                     promptAddSchedule(username, password);

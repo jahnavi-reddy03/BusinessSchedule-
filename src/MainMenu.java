@@ -6,7 +6,28 @@ import java.util.Scanner;
 
 public class MainMenu {
     public static void main(String[] var0) throws Exception {
-        boolean completed = false;
+        Scanner scan = new Scanner(System.in);
+        String response;
+
+        boolean pastRegistering = false;
+
+        //Ask the user if they are registered first
+        while (!pastRegistering) {
+            System.out.println("Are you an existing user? Yes or no?");
+            response = scan.nextLine();
+            switch (response.toLowerCase()) {
+                case "yes": case "y":
+                login.main(null);
+                pastRegistering = true;
+                break;
+                case "no": case "n":
+                login.main(null);
+                pastRegistering = true;
+                break;
+            }
+        }
+        
+        //Prompt for user login
         String[] loginInfo = getLogin();
 
         if (loginInfo == null)
@@ -16,15 +37,16 @@ public class MainMenu {
         String password = loginInfo[1];
         int userID = Integer.parseInt(loginInfo[2]);
         
+        boolean completed = false;
 
+        //Main menu loop
         while (!completed) {
             System.out.println("What would you like to check today? Options:");
             System.out.println("schedules");
             System.out.println("events");
             System.out.println("account");
             System.out.println("quit");
-            Scanner scan = new Scanner(System.in);
-            String response = scan.nextLine();
+            response = scan.nextLine();
 
             int result = checkCommand(response, username, password, userID);
 
@@ -111,6 +133,8 @@ public class MainMenu {
             System.out.println("Change Password");
             System.out.println("Press enter with no input to go back.");
             Scanner scan = new Scanner(System.in);
+
+            //Regex to convert text to only alpha-numeric including spaces
             String response = scan.nextLine().toLowerCase().replaceAll("[^a-zA-Z0-9] ", "");
 
             switch (response) {
