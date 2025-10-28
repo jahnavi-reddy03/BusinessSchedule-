@@ -33,6 +33,11 @@ public class MainMenu {
         }
     }
 
+    /**
+     * Obtains the username, password, and userID from a prompt input
+     * 
+     * @return a String[] array, with username, password, and userID. Will be null if no user obtained.
+     */
     public static String[] getLogin() {
         int userID = login.loggingIn();
 
@@ -48,11 +53,11 @@ public class MainMenu {
 
             if (!rs.next())
             {
-                System.out.println("Whoops");
+                System.out.println("Could not find user.");
                 return null;
             }
                 
-
+            //String array is formatted as: {username, password, userID}
             return new String[] {rs.getString(1), rs.getString(2), String.valueOf(userID)};
         } catch (Exception e) {
             System.out.println("Error: " + e.getMessage());
@@ -61,6 +66,15 @@ public class MainMenu {
         
     }
 
+    /**
+     * Checks if the inputted command corresponds to a usable command, then execute the command
+     * 
+     * @param command The user's input
+     * @param username
+     * @param password
+     * @param userID
+     * @return numerical value representing the chosen command
+     */
     public static int checkCommand(String command, String username, String password, int userID) {
         String reponse = command.toLowerCase().replaceAll("[^a-zA-Z0-9 ]", "");
         switch (reponse) {
@@ -83,6 +97,11 @@ public class MainMenu {
         return -1;
     }
 
+    /**
+     * Controls the user prompts for editting account settings
+     * 
+     * @param userID
+     */
     public static void promptAccountEdit(int userID) {
         boolean completed = false;
 
@@ -116,6 +135,11 @@ public class MainMenu {
         }
     }
 
+    /**
+     * Controls the user prompts for editting events
+     * 
+     * @param userID
+     */
     public static void promptEventEdit(int userID) {
         boolean completed = false;
 
