@@ -6,22 +6,25 @@ START TRANSACTION;
 
 USE csc678;
 
+-- Ensure new column exists per requirement
+ALTER TABLE users ADD COLUMN time_zone VARCHAR(50) DEFAULT 'UTC';
+
 -- Users (INT ids, SMALLINT roles, first/last name VARCHAR(10))
 -- Role mapping: 0=User, 1=Employee, 2=Admin, 3=Manager
-INSERT INTO users (user_id, user_role, first_name, last_name) VALUES
-  (4,   0, 'Any',        'User4'),
-  (5,   0, 'john',        'smith'),
-  (101, 1, 'Emp',        'Loyee1'),
-  (102, 1, 'Emp',        'Loyee2'),
-  (103, 1, 'Emp',        'Loyee3'),
-  (201, 2, 'Admin',      'Istrator2'),
-  (301, 3, 'Man',        'Ager1')
-ON DUPLICATE KEY UPDATE user_role=VALUES(user_role), first_name=VALUES(first_name), last_name=VALUES(last_name);
+INSERT INTO users (user_id, user_role, first_name, last_name, time_zone) VALUES
+  (4,   0, 'Any',        'User4',       'America/New_York'),
+  (5,   0, 'john',       'smith',       'America/Chicago'),
+  (101, 1, 'Emp',        'Loyee1',      'America/New_York'),
+  (102, 1, 'Emp',        'Loyee2',      'America/New_York'),
+  (103, 1, 'Emp',        'Loyee3',      'America/New_York'),
+  (201, 2, 'Admin',      'Istrator2',   'UTC'),
+  (301, 3, 'Man',        'Ager1',       'America/Denver')
+ON DUPLICATE KEY UPDATE user_role=VALUES(user_role), first_name=VALUES(first_name), last_name=VALUES(last_name), time_zone=VALUES(time_zone);
 
 -- Login (user_id INT PK, username UNIQUE, pword VARCHAR(32))
 INSERT INTO login (user_id, username, pword) VALUES
   (4,   'AnyUser4',      'Password4'),
-  (5,   'johnsmith',      'password'),
+  (5,   'johnsmith',     'password'),
   (101, 'Employee1',     'Password1'),
   (102, 'Employee2',     'Password2'),
   (103, 'Employee3',     'Password3'),
