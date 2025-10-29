@@ -17,7 +17,6 @@ public class MainMenu {
             response = scan.nextLine();
             switch (response.toLowerCase()) {
                 case "yes": case "y":
-                login.main(null);
                 pastRegistering = true;
                 break;
                 case "no": case "n":

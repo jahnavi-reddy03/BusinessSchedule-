@@ -73,7 +73,7 @@ public class Schedules {
             try {
             Scanner scan = new Scanner(System.in);
             System.out.println("Input the name of the new schedule.");
-            System.out.println("Your schedules must have a unique name.");
+            System.out.println("Your schedules must have a unique alpha-numeric name less than 45 characters.");
             System.out.println("Input nothing to return to previous menu.");
             String scheduleName = scan.nextLine();
 
