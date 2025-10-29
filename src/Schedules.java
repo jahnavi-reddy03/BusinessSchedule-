@@ -4,11 +4,15 @@ import java.sql.ResultSet;
 import java.util.Scanner;
 @SuppressWarnings("resource")
 
+/**
+ * Handles events relating to calendar/schedule creation, editing, viewing, and deletion.
+ */
 public class Schedules {
 
     public static void main(String[] args) {
         boolean completed = false;
 
+        //We will loop until one of the respective commands are used
         while (!completed) {
             String username = args[0];
             String password = args[1];
@@ -18,6 +22,7 @@ public class Schedules {
             Scanner scan = new Scanner(System.in);
             String response = scan.nextLine();
 
+            //Regex to convert text to only alpha-numeric including spaces
             switch (response.toLowerCase().replaceAll("[^a-zA-Z0-9 ]", "")) {
                 case "add":
                     promptAddSchedule(username, password);
@@ -68,7 +73,7 @@ public class Schedules {
             try {
             Scanner scan = new Scanner(System.in);
             System.out.println("Input the name of the new schedule.");
-            System.out.println("Your schedules must have a unique name.");
+            System.out.println("Your schedules must have a unique alpha-numeric name less than 45 characters.");
             System.out.println("Input nothing to return to previous menu.");
             String scheduleName = scan.nextLine();
 
@@ -132,12 +137,19 @@ public class Schedules {
         }
     }
 
+    /**
+     * Checks to see if the inputted string is valid to be used as a schedule name.
+     * 
+     * @param scheduleName The schedule name to verify
+     * @return If the string is a valid schedule name or not
+     */
     public static boolean validScheduleName(String scheduleName) {
         if (scheduleName.length() > 45) {
             System.out.println("Error: Schedule name must be 45 characters or less.");
             return false;
         }
 
+        //Regex to check text is only alpha-numeric
         if (!scheduleName.matches("^[a-zA-Z0-9]*$")) {
             System.out.println("Error: Can only use alpha-numeric characters.");
             return false;

@@ -6,29 +6,55 @@ import java.lang.Character;
 
 
 public class AccountEdit {
-    // Database connection details
-    private static final Connection con = ConnectionUtility.getConnection();
-    private static final Scanner scan = new Scanner(System.in);
-    private static final short SUCCESS = 0;                            //everything worked out flag
-    private static final short ACCESS_FAIL = -10;                      //database connectivity failed flag
-    private static final short STOP = -11;                             //keyword user types when wishing to stop trying to make a new account and login
-    private static final short USERNAME_IS_NOT_PASSWORD_FAIL = -1;     //the inputted username and password are exactly the same
-    private static final short USERNAME_MIN_CHARACTER_LIMIT_FAIL = -2; //the inputted username is below the minimum character requirement for a valid username
-    private static final short USERNAME_MAX_CHARACTER_LIMIT_FAIL = -3; //the inputted username is above the maximum character requirement for a valid username
-    private static final short PASSWORD_MIN_CHARACTER_LIMIT_FAIL = -4; //the inputted password is below the minimum character requirement for a valid password
-    private static final short PASSWORD_MAX_CHARACTER_LIMIT_FAIL = -5; //the inputted password is above the maximum character requirement for a valid password
-    private static final short UNIQUENESS_CHECK_FAIL = -6;             //the inputted username o
-    private static final short NAME_MIN_CHARACTER_LIMIT_FAIL = -7;
-    private static final short NAME_MAX_CHARACTER_LIMIT_FAIL = -8;
-    private static final short NEW_TIME_ZONE_VALUE_OUT_OF_LOWER_BOUNDS = -9;
-    private static final short NEW_TIME_ZONE_VALUE_OUT_OF_UPPER_BOUNDS = -12;
-    private static final short INVALID_ROLE_VALUE_LOWER = -13;
-    private static final short INVALID_ROLE_VALUE_UPPER = -14;
-    private static final short ACCESS_DENIED_TO_YOUR_ROLE = -15;
-    private static final short ATTEMPTED_SELF_PRIVILEGE_ELEVATION = -16;
-    private static final short ROLE_CHANGE_ATTEMPT_ON_ANOTHER_ADMINISTRATOR_ACCOUNT = -17;
-    private static final short ATTEMPT_TO_MAKE_ANOTHER_ACCOUNT_ADMINISTRATOR = -18;
-    private static final short ACCOUNT_DOSE_NOT_EXIST_CURRENTLY = -19;
+    // Database connection
+    private static final Connection con = ConnectionUtility.getConnection();       //connection object to access the database that holds the data some functions need
+
+    //Scanner setup
+    private static final Scanner scan = new Scanner(System.in);                    //scanner object to recieve dynamic inputs from user
+
+    //returning flags
+    private static final short SUCCESS = 0;          //everything worked out flag
+    private static final short ACCESS_FAIL = -10;    //database connectivity failed flag
+    private static final short STOP = -11;           //keyword user types when wishing to stop trying to make a new account and login
+
+    //the reason why these are returned is to account for if a log of activity is ever created
+    private static final short INVALID_ROLE_VALUE_LOWER = -13;                                 //administrator chose a role value below 0
+    private static final short INVALID_ROLE_VALUE_UPPER = -14;                                 //administrator chose a role above the maximum value representing a role (3)
+    private static final short ACCESS_DENIED_TO_YOUR_ROLE = -15;                               //user using the tool is not allowed to
+    private static final short ATTEMPTED_SELF_PRIVILEGE_ELEVATION = -16;                       //administrator tried to alter their own account role
+    private static final short ROLE_CHANGE_ATTEMPT_ON_ANOTHER_ADMINISTRATOR_ACCOUNT = -17;     //administrator tried to alter an account role of an account that is an administrator
+    private static final short ATTEMPT_TO_MAKE_ANOTHER_ACCOUNT_ADMINISTRATOR = -18;            //administrator tried to promote an account to the role of administrator
+    private static final short ACCOUNT_DOSE_NOT_EXIST_CURRENTLY = -19;                         //the account being looked for was not found in the database
+
+    /*
+     * paths (non-returning flags):
+     * USERNAME_IS_NOT_PASSWORD_FAIL              the inputted username and password are exactly the same
+     * 
+     * USERNAME_MIN_CHARACTER_LIMIT_FAIL          the inputted username is below the minimum character requirement for a valid username
+     * 
+     * USERNAME_MAX_CHARACTER_LIMIT_FAIL          the inputted username is above the maximum character requirement for a valid username
+     * 
+     * UNIQUENESS_CHECK_FAIL                      the inputted username is the same as a currently used username
+     * 
+     * PASSWORD_MIN_CHARACTER_LIMIT_FAIL          the inputted password is below the minimum character requirement for a valid password
+     * 
+     * PASSWORD_MAX_CHARACTER_LIMIT_FAIL          the inputted password is above the maximum character requirement for a valid password
+     * 
+     * FIRST_NAME_MIN_CHARACTER_LIMIT_FAIL        the inputted first name is below the minimum character requirement for a valid first name
+     * 
+     * FIRST_NAME_MAX_CHARACTER_LIMIT_FAIL        the inputted first name is above the maximum character requirement for a valid first name
+     * 
+     * LAST_NAME_MIN_CHARACTER_LIMIT_FAIL         the inputted last name is below the minimum character requirement for a valid last name
+     * 
+     * LAST_NAME_MAX_CHARACTER_LIMIT_FAIL         the inputted last name is above the maximum character requirement for a valid last name
+     * 
+     * ONLY_LETTER_CHARACTERS_FAIL                the inputted first name or last name is made up of at least one character that is not a letter
+     * 
+     * NEW_TIME_ZONE_VALUE_OUT_OF_LOWER_BOUNDS    the inputted time zone is below the minimum value of -12 that is required for a valid time zone
+     * 
+     * NEW_TIME_ZONE_VALUE_OUT_OF_UPPER_BOUNDS    the inputted time zone is above the maximum value of 14 that is required for a valid time zone
+     */
+
 
     /*
     * newUsername change username of the account with the id value based on id param
@@ -87,6 +113,7 @@ public class AccountEdit {
                     
                                 try
                                 {
+                                    boolean ucf = false;
                                     String usernames = "SELECT uname FROM login;";
                                     statement = con.prepareStatement(usernames);
                                     rs = statement.executeQuery();
@@ -95,17 +122,21 @@ public class AccountEdit {
                                         //the reason why there is no difference between a username uniqueness failure and a password
                                         //uniqueness failure is to not accidentally reveal any passwords of other accounts
                                         if(rs.getString("username").equals(uname))
-                                        {
+                                        {   //UNIQUENESS_CHECK_FAIL
                                             System.out.println("\nERROR: your username is too predicatable\n");
-                                            return UNIQUENESS_CHECK_FAIL;
+                                            ucf = true;
+                                            break;
                                         }
                                     }
-                                    String updateUsername = "UPDATE login SET username = (?) WHERE user_id = (?);";
-                                    statement = con.prepareStatement(updateUsername);
-                                    statement.setString(1,uname);
-                                    statement.setInt(2,id);
-                                    statement.executeUpdate();
-                                    return SUCCESS;
+                                    if(ucf == false)
+                                    {
+                                        String updateUsername = "UPDATE login SET username = (?) WHERE user_id = (?);";
+                                        statement = con.prepareStatement(updateUsername);
+                                        statement.setString(1,uname);
+                                        statement.setInt(2,id);
+                                        statement.executeUpdate();
+                                        return SUCCESS;
+                                    }
                                 }catch(Exception e){
                                     System.out.println("conectivity error" + e.getMessage());
                                     e.printStackTrace();
@@ -113,6 +144,7 @@ public class AccountEdit {
                                 }
                             }
                         }catch(Exception e){
+                            //found out how to differentiate errors at: https://stackoverflow.com/questions/27280928/how-to-check-which-exception-type-was-thrown-in-java
                             if(e instanceof NullPointerException)
                             {
                                 System.out.println("unable to find password" + e.getMessage());
@@ -204,9 +236,10 @@ public class AccountEdit {
                                 }
                             }
                         }catch(Exception e){
+                            //found out how to differentiate errors at: https://stackoverflow.com/questions/27280928/how-to-check-which-exception-type-was-thrown-in-java
                             if(e instanceof NullPointerException)
                             {
-                                System.out.println("unable to find username" + e.getMessage());
+                                System.out.println("unable to find password" + e.getMessage());
                             }
                             else
                             {
@@ -269,14 +302,14 @@ public class AccountEdit {
                 }
                 else
                 {
-                    //NAME_MIN_CHARACTER_LIMIT_FAIL
+                    //FIRST_NAME_MIN_CHARACTER_LIMIT_FAIL
                      System.out.println("\nERROR: First Name must be at minimum 2 letters long\n");
                      System.out.println("\nIf you want to stop attempting to change your first name, type STOP\n");
                 }
             }
             else
             {
-                //NAME_MAX_CHARACTER_LIMIT_FAIL
+                //FIRST_NAME_MAX_CHARACTER_LIMIT_FAIL
                 System.out.println("\nERROR: First Name must be at most 10 characters\n");
                 System.out.println("\nIf you want to stop attempting to change your first name, type STOP\n");
             }
@@ -332,14 +365,14 @@ public class AccountEdit {
                 }
                 else
                 {
-                    //NAME_MIN_CHARACTER_LIMIT_FAIL
+                    //LAST_NAME_MIN_CHARACTER_LIMIT_FAIL
                      System.out.println("\nERROR: Last Name must be at minimum 2 letters long\n");
                      System.out.println("\nIf you want to stop attempting to change your last name, type STOP\n");
                 }
             }
             else
             {
-                //NAME_MAX_CHARACTER_LIMIT_FAIL
+                //LAST_NAME_MAX_CHARACTER_LIMIT_FAIL
                 System.out.println("\nERROR: Last Name must be at most 10 characters\n");
                 System.out.println("\nIf you want to stop attempting to change your last name, type STOP\n");
             }
@@ -389,7 +422,7 @@ public class AccountEdit {
                     {
                         
                         try{
-                            String updateTimeZone = "UPDATE users SET time_zone = (?) WHERE user_id = (?)";
+                            String updateTimeZone = "UPDATE users SET timezone = (?) WHERE user_id = (?)";
                             PreparedStatement statement = con.prepareStatement(updateTimeZone);
                             statement.setInt(1,new_time_zone);
                             statement.setInt(2,id);
@@ -405,18 +438,129 @@ public class AccountEdit {
                     {
                         //NEW_TIME_ZONE_VALUE_OUT_OF_UPPER_BOUNDS
                         System.out.println("\nERROR: Time zones only go as high as 14\n");
-                        System.out.println("\nIf you wish to stop, input nothing (as in an empty input and not the word enter) when asked for new time zone\n");
+                        System.out.println("\nIf you wish to stop, input nothing (as in an empty input and not the word nothing) when asked for new time zone\n");
                     }
                 }
                 else
                 {
                     //NEW_TIME_ZONE_VALUE_OUT_OF_LOWER_BOUNDS
                     System.out.println("\nERROR: Time zones only go as low as -12\n");
-                    System.out.println("\nIf you wish to stop, input nothing (as in an empty input and not the word enter) when asked for new time zone\n");
+                    System.out.println("\nIf you wish to stop, input nothing (as in an empty input and not the word nothing) when asked for new time zone\n");
                 }
             }catch(Exception e){
                 return STOP;
             }
         }while(true);
+    }
+
+
+    public short Administrator_Role_Change_Tool(int id)
+    {
+        int your_role = getRole(id);
+        if(your_role != 3)
+        {
+            if(your_role == ACCOUNT_DOSE_NOT_EXIST_CURRENTLY || your_role == ACCESS_FAIL)
+            {
+                System.out.println("\nERROR: the database dose not recognize your account existing\n");
+                return ACCOUNT_DOSE_NOT_EXIST_CURRENTLY;
+            }
+            if(your_role == ACCESS_FAIL)
+            {
+                System.out.println("\nERROR: failure to connect to database\n");
+                return ACCESS_FAIL;
+            }
+            System.out.println("\nERROR: your account role dose not include usage of this tool\n");
+            return ACCESS_DENIED_TO_YOUR_ROLE;
+        }
+        else
+        {
+            System.out.print("\nPlease input the id of the account you wish to change the role of:");
+            int other_account = scan.nextInt();
+            if(other_account == id || other_account == ACCOUNT_DOSE_NOT_EXIST_CURRENTLY || other_account == ACCESS_FAIL)
+            {
+                if(other_account == ACCOUNT_DOSE_NOT_EXIST_CURRENTLY)
+                {
+                    System.out.println("\nERROR: the account you wish to change the role of dose not exist\n");
+                    return ACCOUNT_DOSE_NOT_EXIST_CURRENTLY;
+                }
+                if(other_account == ACCESS_FAIL)
+                {
+                    System.out.println("\nERROR: failure to connect to database\n");
+                    return ACCESS_FAIL;
+                }
+                System.out.println("\nERROR: your attempt at self privilege elevation is noted\n");
+                return ATTEMPTED_SELF_PRIVILEGE_ELEVATION;
+            }
+            else
+            {
+                int current_other_account_role = getRole(other_account);
+                if(current_other_account_role == 3)
+                {
+                    System.out.println("\nERROR: you cannot promote or demote a fellow administrator account\n");
+                    return ROLE_CHANGE_ATTEMPT_ON_ANOTHER_ADMINISTRATOR_ACCOUNT;
+                }
+                else
+                {
+                    System.out.print("\nPlease put in new role for the account you chose:");
+                    int new_role = scan.nextInt();
+                    if(new_role < 0)
+                    {
+                        System.out.println("\nERROR: your choice in new role value is below 0\n");
+                        return INVALID_ROLE_VALUE_LOWER;
+                    }
+                    else
+                    {
+                        if(new_role > 3)
+                        {
+                            System.out.println("\nERROR: your choice in new role value is above the max value as of now (3)\n");
+                            return INVALID_ROLE_VALUE_UPPER;
+                        }
+                        else
+                        {
+                            if(new_role == 3)
+                            {
+                                System.out.println("\nERROR: you cannot elevate anyone to administrator role\n");
+                                return ATTEMPT_TO_MAKE_ANOTHER_ACCOUNT_ADMINISTRATOR;
+                            }
+                            else
+                            {
+                                try
+                                {
+                                    String updateRole = "UPDATE users SET user_role = (?) WHERE user_id = (?)";
+                                    PreparedStatement statement = con.prepareStatement(updateRole);
+                                    statement.setInt(1,new_role);
+                                    statement.setInt(2,other_account);
+                                    statement.executeUpdate();
+                                    return SUCCESS;
+                                }catch(Exception e){
+                                    System.out.println("conectivity error" + e.getMessage());
+                                    e.printStackTrace();
+                                    return ACCESS_FAIL;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    public int getRole(int id)
+    {
+        try
+        {
+            String role_check = "SELECT user_role FROM users WHERE user_id = (?)";
+            PreparedStatement statement = con.prepareStatement(role_check);
+            statement.setInt(1,id);
+            ResultSet rs = statement.executeQuery();
+            int role = 0;
+            if (rs.next()) {
+                role = rs.getInt(1);
+                return role;
+            }
+        }catch(Exception e){
+            return ACCESS_FAIL;
+        }
+        return ACCOUNT_DOSE_NOT_EXIST_CURRENTLY;
     }
 }
