@@ -2,7 +2,6 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Statement;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -510,6 +509,9 @@ public class AccessControlAndAdminTests {
         }
         Connection con = ConnectionUtility.getConnection();
         try {
+            // Use an explicit event_id since DB does not auto-generate it
+            con.setAutoCommit(false);
+
             LocalDate startDate = LocalDate.parse(startDateStr);
             LocalTime startTime = LocalTime.parse(startTimeStr);
             LocalTime endTime = startTime.plusMinutes(durationMinutes);
@@ -517,27 +519,30 @@ public class AccessControlAndAdminTests {
             if (endTime.isBefore(startTime))
                 endDate = startDate.plusDays(1);
 
+            // Compute next event_id in a simple, deterministic way
+            int eventId = 1;
+            try (PreparedStatement nextIdStmt = con.prepareStatement(
+                    "SELECT COALESCE(MAX(event_id), 0) + 1 AS next_id FROM event_list")) {
+                ResultSet nextRs = nextIdStmt.executeQuery();
+                if (nextRs.next()) {
+                    eventId = nextRs.getInt("next_id");
+                }
+            }
+
             PreparedStatement insert = con.prepareStatement(
-                    "INSERT INTO event_list (event_name, start_date, start_time, end_date, end_time, reoccur, location) "
+                    "INSERT INTO event_list (event_id, event_name, start_date, start_time, end_date, end_time, reoccur, location) "
                             +
-                            "VALUES (?, ?, ?, ?, ?, 0, ?)",
-                    Statement.RETURN_GENERATED_KEYS);
-            insert.setString(1, eventName);
-            insert.setDate(2, java.sql.Date.valueOf(startDate));
-            insert.setTime(3, java.sql.Time.valueOf(startTime));
-            insert.setDate(4, java.sql.Date.valueOf(endDate));
-            insert.setTime(5, java.sql.Time.valueOf(endTime));
-            insert.setString(6, location);
+                            "VALUES (?, ?, ?, ?, ?, ?, 0, ?)");
+            insert.setInt(1, eventId);
+            insert.setString(2, eventName);
+            insert.setDate(3, java.sql.Date.valueOf(startDate));
+            insert.setTime(4, java.sql.Time.valueOf(startTime));
+            insert.setDate(5, java.sql.Date.valueOf(endDate));
+            insert.setTime(6, java.sql.Time.valueOf(endTime));
+            insert.setString(7, location);
             int rows = insert.executeUpdate();
             if (rows == 0)
                 throw new SQLException("Failed to insert event");
-            ResultSet keys = insert.getGeneratedKeys();
-            int eventId;
-            if (keys.next()) {
-                eventId = keys.getInt(1);
-            } else {
-                throw new SQLException("Failed to retrieve generated event_id");
-            }
 
             int calId = getCalIdByUserAndName(con, userId, scheduleName);
             if (calId == -1)
@@ -546,8 +551,14 @@ public class AccessControlAndAdminTests {
             link.setInt(1, calId);
             link.setInt(2, eventId);
             link.executeUpdate();
-
+            con.commit();
             return new Event(eventId, eventName, startDate, startTime, endDate, endTime, location);
+        } catch (SQLException e) {
+            try {
+                con.rollback();
+            } catch (SQLException ignore) {
+            }
+            throw e;
         } finally {
             try {
                 con.close();
