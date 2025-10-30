@@ -42,6 +42,13 @@ public class login {
 
         
     }
+
+    // ===== Choose how to store/verify passwords =====
+    private enum AuthMode { HASHED, ENCRYPTED }
+     private static final AuthMode AUTH_MODE = AuthMode.HASHED; // set ENCRYPTED to demo decrypt flow
+
+ 
+
     public static int loggingIn(){
         String[] log = {"",""};
         Connection con = ConnectionUtility.getConnection();
@@ -55,23 +62,44 @@ public class login {
             {
                 try{
             
-                
-                    String insertNewUser = "SELECT user_id FROM login WHERE username=(?) and pword=(?);";
+                   try{
+                     String fetch = "SELECT user_id, pword FROM login WHERE username=(?)";
+                     PreparedStatement statement = con.prepareStatement(fetch);
+                     statement.setString(1, log[0]);
+                     ResultSet result = statement.executeQuery();
 
-                    PreparedStatement statement = con.prepareStatement(insertNewUser);
-                    statement.setString(1,log[0]);
-                    statement.setString(2,log[1]);
+                     if (result.next()) {
+                        int id = result.getInt("user_id");
+                        String stored = result.getString("pword");
 
-	                ResultSet result = statement.executeQuery();
-                    try{
-                        result.next();
-                        int id = result.getInt(1);
-                        con.close();
-                        System.out.println("YAY");
-                        return id;
-                    }catch(Exception I){
-                        System.out.println("\nUsername and or Password is incorrect, try again");
-                    }
+                        boolean ok;
+                        if (AUTH_MODE == AuthMode.HASHED) {
+                            ok = SecurityUtil.verifyHash(log[1], stored);
+                        } else {
+                           javax.crypto.SecretKey key = SecurityUtil.loadAesKey();
+                           String plain = SecurityUtil.decryptAesGcm(key, stored);
+                           ok = log[1].equals(plain);
+                        }
+
+                       if (ok) {
+                           con.close();
+                           System.out.println("YAY");
+                           return id;
+                        } else {
+                            System.out.println("\nUsername and or Password is incorrect, try again");
+                        }
+                    } else {
+                      System.out.println("\nUsername and or Password is incorrect, try again");
+                    }  
+                } catch(Exception e){
+                    System.out.println("conectivity error" + e.getMessage());
+                    e.printStackTrace();
+                    return ACCESS_FAIL;
+               }
+
+                    
+
+	            
             
                 }catch(Exception e){
                     System.out.println("conectivity error" + e.getMessage());
@@ -309,7 +337,18 @@ public class login {
                 PreparedStatement statement = con.prepareStatement(insertNewLogin);
                 statement.setInt(1,id);
                 statement.setString(2,credential[0]);
-                statement.setString(3,credential[1]);
+                // Hash the password before inserting
+                // Store according to mode
+                String toStore;
+if (AUTH_MODE == AuthMode.HASHED) {
+    toStore = SecurityUtil.hashPassword(credential[1]);
+} else {
+    javax.crypto.SecretKey key = SecurityUtil.loadAesKey();
+    toStore = SecurityUtil.encryptAesGcm(key, credential[1]);
+}
+statement.setString(3, toStore);
+
+
 
 	            statement.executeUpdate();
                 con.close();
@@ -486,4 +525,5 @@ public class login {
     
         
     }
+
 }
