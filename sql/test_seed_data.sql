@@ -6,8 +6,8 @@ START TRANSACTION;
 
 USE csc678;
 
--- Ensure new column exists per requirement
-ALTER TABLE users ADD COLUMN time_zone VARCHAR(50) DEFAULT 'UTC';
+-- Ensure new column exists per requirement, re-add this line if required
+-- ALTER TABLE users ADD COLUMN time_zone VARCHAR(50) DEFAULT 'UTC';
 
 -- Users (INT ids, SMALLINT roles, first/last name VARCHAR(10))
 -- Role mapping: 0=User, 1=Employee, 2=Admin, 3=Manager
