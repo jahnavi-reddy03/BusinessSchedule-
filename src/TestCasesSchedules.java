@@ -6,6 +6,8 @@ import java.sql.SQLIntegrityConstraintViolationException;
 import org.junit.Before;
 import org.junit.Test;
 
+import com.mysql.cj.jdbc.exceptions.MysqlDataTruncation;
+
 import junit.framework.TestCase;
 
 public class TestCasesSchedules extends TestCase {
@@ -27,8 +29,9 @@ public class TestCasesSchedules extends TestCase {
     public void setUp() throws Exception {
         System.out.println(this.getName());
         Connection con = ConnectionUtility.getConnection();
-        con.prepareStatement("DELETE FROM event_list;").executeUpdate();
         con.prepareStatement("DELETE FROM calendar;").executeUpdate();
+        con.prepareStatement("DELETE FROM event_list;").executeUpdate();
+        
         con.prepareStatement("DELETE FROM calendar_info;").executeUpdate();
     }
 
@@ -55,6 +58,17 @@ public class TestCasesSchedules extends TestCase {
 
         assertThrows(SQLIntegrityConstraintViolationException.class,
         () -> { Schedules.addSchedule("johnsmith", "password", "Test Schedule"); });
+    }
+
+    @Test
+    public void testAddScheduleLongName() throws Exception {
+        assertThrows(MysqlDataTruncation.class, () -> {Schedules.addSchedule("johnsmith", "password", "The Quick Brown Fox Jumps Over The Lazy Dog and Bird"); } );
+        assertFalse(Schedules.validScheduleName("The Quick Brown Fox Jumps Over The Lazy Dog and Bird"));
+    }
+
+    @Test
+    public void testAddScheduleBadCharacters() throws Exception {
+        assertFalse(Schedules.validScheduleName("$This Should Not Work$"));
     }
 
     /*

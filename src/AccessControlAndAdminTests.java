@@ -48,6 +48,14 @@ public class AccessControlAndAdminTests {
         }
         System.out.println("Preconditions: ✓ userId found => " + userId);
 
+        // Read and ensure time_zone for AnyUser4
+        String tz = getUserTimeZone(userId);
+        if (tz == null || tz.trim().isEmpty()) {
+            updateUserTimeZone(userId, "America/New_York");
+            tz = getUserTimeZone(userId);
+        }
+        System.out.println("Preconditions: ✓ time_zone => " + tz);
+
         // Ensure schedule exists
         if (!scheduleExists(userId, SCHEDULE_PERSONAL)) {
             System.out.println("❌ Precondition failed: 'Personal' schedule does not exist for AnyUser4");
@@ -213,6 +221,17 @@ public class AccessControlAndAdminTests {
         }
         System.out.println("Preconditions: ✓ Target user and schedule exist");
 
+        // Admin updates target user's time_zone and verifies
+        String prevTz = getUserTimeZone(targetUserId);
+        updateUserTimeZone(targetUserId, "America/Los_Angeles");
+        String newTz = getUserTimeZone(targetUserId);
+        if (newTz == null || !newTz.equals("America/Los_Angeles")) {
+            System.out.println("❌ Failed to update target user's time_zone");
+            System.out.println("Result: FAIL");
+            return;
+        }
+        System.out.println("Preconditions: ✓ Admin set time_zone from " + prevTz + " to " + newTz);
+
         // When: Perform create/edit/delete on target user's calendar
         System.out.println("When: Admin creates, edits, and deletes an event for target user");
         Event created = createEvent(targetUserId, SCHEDULE_PERSONAL, "Admin Created Event",
@@ -350,6 +369,29 @@ public class AccessControlAndAdminTests {
             PreparedStatement ps2 = con.prepareStatement("DELETE FROM event_list WHERE event_id = ?");
             ps2.setInt(1, eventId);
             ps2.executeUpdate();
+        }
+    }
+
+    // time_zone helpers (users table)
+
+    private String getUserTimeZone(String userId) throws SQLException {
+        try (Connection con = ConnectionUtility.getConnection()) {
+            PreparedStatement ps = con.prepareStatement("SELECT time_zone FROM users WHERE user_id = ?");
+            ps.setString(1, userId);
+            ResultSet rs = ps.executeQuery();
+            if (rs.next())
+                return rs.getString("time_zone");
+            return null;
+        }
+    }
+
+    private boolean updateUserTimeZone(String userId, String timeZone) throws SQLException {
+        try (Connection con = ConnectionUtility.getConnection()) {
+            PreparedStatement ps = con.prepareStatement("UPDATE users SET time_zone = ? WHERE user_id = ?");
+            ps.setString(1, timeZone);
+            ps.setString(2, userId);
+            int updated = ps.executeUpdate();
+            return updated > 0;
         }
     }
 
