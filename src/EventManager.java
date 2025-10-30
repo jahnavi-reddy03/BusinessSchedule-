@@ -2,6 +2,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
@@ -185,54 +186,52 @@ public class EventManager {
                 endDate = parsedStartDate.plusDays(1);
             }
 
-            // Get schedule ID
-            String scheduleId = getScheduleId(con, userId, scheduleName);
-            if (scheduleId == null) {
+            // Get calendar id (cal_id) from calendar_info
+            String calId = getScheduleId(con, userId, scheduleName);
+            if (calId == null) {
                 throw new Exception("Schedule '" + scheduleName + "' not found for user");
             }
 
-            // Generate unique event ID
-            String eventId = generateEventId(con);
+            // Generate next integer event_id aligned to schema (MAX(event_id)+1)
+            String eventId = generateEventId(con); // returns String representation of next int
+            int eventIdInt = Integer.parseInt(eventId);
 
-            // Insert event
-            String insertEventSql = "INSERT INTO event_list (event_id, event_name, start_date, start_time, " +
-                    "end_date, end_time, duration_minutes, location, description, schedule_id) " +
-                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+            // Insert into event_list (schema: event_id, event_name, start_date, start_time,
+            // end_date, end_time, reoccur, location)
+            String insertEventSql = "INSERT INTO event_list (event_id, event_name, start_date, start_time, end_date, end_time, reoccur, location) "
+                    +
+                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
 
             PreparedStatement eventStmt = con.prepareStatement(insertEventSql);
-            eventStmt.setString(1, eventId);
+            eventStmt.setInt(1, eventIdInt);
             eventStmt.setString(2, eventName);
             eventStmt.setDate(3, java.sql.Date.valueOf(parsedStartDate));
             eventStmt.setTime(4, java.sql.Time.valueOf(parsedStartTime));
             eventStmt.setDate(5, java.sql.Date.valueOf(endDate));
             eventStmt.setTime(6, java.sql.Time.valueOf(endTime));
-            eventStmt.setInt(7, durationMinutes);
+            eventStmt.setInt(7, 0); // reoccur default to 0 (non-recurring)
             eventStmt.setString(8, location);
-            eventStmt.setString(9, description);
-            eventStmt.setString(10, scheduleId);
 
             int eventRows = eventStmt.executeUpdate();
             if (eventRows == 0) {
                 throw new SQLException("Failed to create event");
             }
 
-            // Add to calendar
-            String calendarId = generateCalendarId(con);
-            String insertCalendarSql = "INSERT INTO calendar (cal_id, user_id, event_id) VALUES (?, ?, ?)";
-
+            // Link event to calendar via calendar table (cal_id, event_id)
+            String insertCalendarSql = "INSERT INTO calendar (cal_id, event_id) VALUES (?, ?)";
             PreparedStatement calStmt = con.prepareStatement(insertCalendarSql);
-            calStmt.setString(1, calendarId);
-            calStmt.setString(2, userId);
-            calStmt.setString(3, eventId);
+            calStmt.setString(1, calId);
+            calStmt.setInt(2, eventIdInt);
 
             int calRows = calStmt.executeUpdate();
             if (calRows == 0) {
                 throw new SQLException("Failed to add event to calendar");
             }
 
-            // Return created event
+            // Return created event (scheduleId now maps to cal_id; description not
+            // persisted)
             return new Event(eventId, eventName, parsedStartDate, parsedStartTime,
-                    endDate, endTime, durationMinutes, location, description, scheduleId);
+                    endDate, endTime, durationMinutes, location, description, calId);
 
         } catch (DateTimeParseException e) {
             throw new IllegalArgumentException("Invalid date or time format: " + e.getMessage());
@@ -302,8 +301,7 @@ public class EventManager {
 
             // Update event
             String updateSql = "UPDATE event_list SET event_name = ?, start_time = ?, end_time = ?, " +
-                    "end_date = ?, location = ?, description = ?, last_modified = CURRENT_TIMESTAMP " +
-                    "WHERE event_id = ?";
+                    "end_date = ?, location = ? WHERE event_id = ?";
 
             PreparedStatement stmt = con.prepareStatement(updateSql);
             stmt.setString(1, eventName);
@@ -311,8 +309,7 @@ public class EventManager {
             stmt.setTime(3, java.sql.Time.valueOf(endTime));
             stmt.setDate(4, java.sql.Date.valueOf(endDate));
             stmt.setString(5, location);
-            stmt.setString(6, description);
-            stmt.setString(7, eventId);
+            stmt.setInt(6, Integer.parseInt(eventId));
 
             int rows = stmt.executeUpdate();
             if (rows == 0) {
@@ -322,7 +319,8 @@ public class EventManager {
             // Return updated event
             return new Event(eventId, eventName, currentEvent.getStartDate(), startTime,
                     endDate, endTime, currentEvent.getDurationMinutes(), location,
-                    description, currentEvent.getScheduleId());
+                    newDescription != null ? newDescription : currentEvent.getDescription(),
+                    currentEvent.getScheduleId());
 
         } catch (DateTimeParseException e) {
             throw new IllegalArgumentException("Invalid time format: " + e.getMessage());
@@ -342,23 +340,31 @@ public class EventManager {
      * Retrieves an event by ID
      */
     private static Event getEventById(Connection con, String eventId) throws SQLException {
-        String sql = "SELECT * FROM event_list WHERE event_id = ?";
+        String sql = "SELECT event_id, event_name, start_date, start_time, end_date, end_time, location FROM event_list WHERE event_id = ?";
         PreparedStatement stmt = con.prepareStatement(sql);
-        stmt.setString(1, eventId);
+        stmt.setInt(1, Integer.parseInt(eventId));
         ResultSet rs = stmt.executeQuery();
 
         if (rs.next()) {
+            LocalTime start = rs.getTime("start_time").toLocalTime();
+            LocalTime end = rs.getTime("end_time").toLocalTime();
+            LocalDate startD = rs.getDate("start_date").toLocalDate();
+            LocalDate endD = rs.getDate("end_date").toLocalDate();
+            long minutes = Duration.between(start, end).toMinutes();
+            if (endD.isAfter(startD)) {
+                minutes += 24 * 60;
+            }
             return new Event(
-                    rs.getString("event_id"),
+                    String.valueOf(rs.getInt("event_id")),
                     rs.getString("event_name"),
-                    rs.getDate("start_date").toLocalDate(),
-                    rs.getTime("start_time").toLocalTime(),
-                    rs.getDate("end_date").toLocalDate(),
-                    rs.getTime("end_time").toLocalTime(),
-                    rs.getInt("duration_minutes"),
+                    startD,
+                    start,
+                    endD,
+                    end,
+                    (int) minutes,
                     rs.getString("location"),
-                    rs.getString("description"),
-                    rs.getString("schedule_id"));
+                    null,
+                    null);
         }
         return null;
     }
@@ -367,14 +373,14 @@ public class EventManager {
      * Gets schedule ID by user ID and schedule name
      */
     private static String getScheduleId(Connection con, String userId, String scheduleName) throws SQLException {
-        String sql = "SELECT schedule_id FROM schedules WHERE user_id = ? AND schedule_name = ? AND is_active = true";
+        String sql = "SELECT cal_id FROM calendar_info WHERE user_id = ? AND cal_name = ?";
         PreparedStatement stmt = con.prepareStatement(sql);
         stmt.setString(1, userId);
         stmt.setString(2, scheduleName);
         ResultSet rs = stmt.executeQuery();
 
         if (rs.next()) {
-            return rs.getString("schedule_id");
+            return rs.getString("cal_id");
         }
         return null;
     }
@@ -383,14 +389,14 @@ public class EventManager {
      * Generates a unique event ID
      */
     private static String generateEventId(Connection con) throws SQLException {
-        String sql = "SELECT COUNT(*) + 1 as next_id FROM event_list";
+        String sql = "SELECT COALESCE(MAX(event_id), 0) + 1 as next_id FROM event_list";
         PreparedStatement stmt = con.prepareStatement(sql);
         ResultSet rs = stmt.executeQuery();
 
         if (rs.next()) {
-            return "EVT" + String.format("%03d", rs.getInt("next_id"));
+            return String.valueOf(rs.getInt("next_id"));
         }
-        return "EVT001";
+        return "1";
     }
 
     /**
@@ -425,9 +431,12 @@ public class EventManager {
                 throw new SQLException("Failed to establish database connection");
             }
 
-            String sql = "SELECT e.* FROM event_list e " +
-                    "JOIN schedules s ON e.schedule_id = s.schedule_id " +
-                    "WHERE s.user_id = ? AND s.schedule_name = ? AND s.is_active = true " +
+            String sql = "SELECT e.event_id, e.event_name, e.start_date, e.start_time, e.end_date, e.end_time, e.location "
+                    +
+                    "FROM event_list e " +
+                    "JOIN calendar c ON e.event_id = c.event_id " +
+                    "JOIN calendar_info ci ON c.cal_id = ci.cal_id " +
+                    "WHERE ci.user_id = ? AND ci.cal_name = ? " +
                     "ORDER BY e.start_date, e.start_time";
 
             PreparedStatement stmt = con.prepareStatement(sql);
@@ -436,17 +445,25 @@ public class EventManager {
             ResultSet rs = stmt.executeQuery();
 
             while (rs.next()) {
+                LocalTime start = rs.getTime("start_time").toLocalTime();
+                LocalTime end = rs.getTime("end_time").toLocalTime();
+                LocalDate startD = rs.getDate("start_date").toLocalDate();
+                LocalDate endD = rs.getDate("end_date").toLocalDate();
+                long minutes = Duration.between(start, end).toMinutes();
+                if (endD.isAfter(startD)) {
+                    minutes += 24 * 60;
+                }
                 Event event = new Event(
-                        rs.getString("event_id"),
+                        String.valueOf(rs.getInt("event_id")),
                         rs.getString("event_name"),
-                        rs.getDate("start_date").toLocalDate(),
-                        rs.getTime("start_time").toLocalTime(),
-                        rs.getDate("end_date").toLocalDate(),
-                        rs.getTime("end_time").toLocalTime(),
-                        rs.getInt("duration_minutes"),
+                        startD,
+                        start,
+                        endD,
+                        end,
+                        (int) minutes,
                         rs.getString("location"),
-                        rs.getString("description"),
-                        rs.getString("schedule_id"));
+                        null,
+                        null);
                 events.add(event);
             }
 
@@ -486,10 +503,12 @@ public class EventManager {
 
             LocalDate parsedDate = LocalDate.parse(eventDate, DateTimeFormatter.ofPattern("yyyy-MM-dd"));
 
-            String sql = "SELECT e.* FROM event_list e " +
-                    "JOIN schedules s ON e.schedule_id = s.schedule_id " +
-                    "WHERE s.user_id = ? AND s.schedule_name = ? AND e.event_name = ? AND e.start_date = ? " +
-                    "AND s.is_active = true";
+            String sql = "SELECT e.event_id, e.event_name, e.start_date, e.start_time, e.end_date, e.end_time, e.location "
+                    +
+                    "FROM event_list e " +
+                    "JOIN calendar c ON e.event_id = c.event_id " +
+                    "JOIN calendar_info ci ON c.cal_id = ci.cal_id " +
+                    "WHERE ci.user_id = ? AND ci.cal_name = ? AND e.event_name = ? AND e.start_date = ?";
 
             PreparedStatement stmt = con.prepareStatement(sql);
             stmt.setString(1, userId);
@@ -499,17 +518,25 @@ public class EventManager {
             ResultSet rs = stmt.executeQuery();
 
             if (rs.next()) {
+                LocalTime start = rs.getTime("start_time").toLocalTime();
+                LocalTime end = rs.getTime("end_time").toLocalTime();
+                LocalDate startD = rs.getDate("start_date").toLocalDate();
+                LocalDate endD = rs.getDate("end_date").toLocalDate();
+                long minutes = Duration.between(start, end).toMinutes();
+                if (endD.isAfter(startD)) {
+                    minutes += 24 * 60;
+                }
                 return new Event(
-                        rs.getString("event_id"),
+                        String.valueOf(rs.getInt("event_id")),
                         rs.getString("event_name"),
-                        rs.getDate("start_date").toLocalDate(),
-                        rs.getTime("start_time").toLocalTime(),
-                        rs.getDate("end_date").toLocalDate(),
-                        rs.getTime("end_time").toLocalTime(),
-                        rs.getInt("duration_minutes"),
+                        startD,
+                        start,
+                        endD,
+                        end,
+                        (int) minutes,
                         rs.getString("location"),
-                        rs.getString("description"),
-                        rs.getString("schedule_id"));
+                        null,
+                        null);
             }
 
         } catch (DateTimeParseException e) {
